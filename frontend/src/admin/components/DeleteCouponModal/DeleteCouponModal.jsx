@@ -1,12 +1,31 @@
 import { FaExclamationTriangle } from "react-icons/fa";
+import { format } from "date-fns";
 
 function DeleteCouponModal({
   open,
   onClose,
   coupon,
   onDelete,
+  loading = false,
 }) {
   if (!open || !coupon) return null;
+
+  const formatCurrency = (value) => {
+    return parseFloat(value).toLocaleString("en-IN");
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return "No Expiry";
+    return format(new Date(dateString), "dd MMM yyyy");
+  };
+
+  const formatDiscount = () => {
+    if (coupon.discount_type === "percentage") {
+      return `${coupon.discount_value}%`;
+    } else {
+      return `₹${formatCurrency(coupon.discount_value)}`;
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -56,7 +75,7 @@ function DeleteCouponModal({
             </span>
 
             <span className="font-medium">
-              {coupon.discount}
+              {formatDiscount()}
             </span>
 
           </div>
@@ -67,8 +86,8 @@ function DeleteCouponModal({
               Type
             </span>
 
-            <span className="font-medium">
-              {coupon.type}
+            <span className="capitalize font-medium">
+              {coupon.discount_type}
             </span>
 
           </div>
@@ -80,7 +99,7 @@ function DeleteCouponModal({
             </span>
 
             <span className="font-medium">
-              {coupon.status}
+              {coupon.is_active ? "Active" : "Inactive"}
             </span>
 
           </div>
@@ -92,7 +111,7 @@ function DeleteCouponModal({
             </span>
 
             <span className="font-medium">
-              {coupon.expiryDate}
+              {formatDate(coupon.expiry_date)}
             </span>
 
           </div>
@@ -105,16 +124,18 @@ function DeleteCouponModal({
 
           <button
             onClick={onClose}
-            className="rounded-xl border border-gray-300 px-6 py-3 font-medium transition hover:bg-gray-100"
+            className="rounded-xl border border-gray-300 px-6 py-3 font-medium transition hover:bg-gray-100 disabled:opacity-50"
+            disabled={loading}
           >
             Cancel
           </button>
 
           <button
             onClick={() => onDelete(coupon)}
-            className="rounded-xl bg-red-600 px-6 py-3 font-semibold text-white transition hover:bg-red-700"
+            className="rounded-xl bg-red-600 px-6 py-3 font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+            disabled={loading}
           >
-            Delete Coupon
+            {loading ? "Deleting..." : "Delete Coupon"}
           </button>
 
         </div>

@@ -2,10 +2,10 @@ import axiosInstance from "./axiosInstance";
 
 const couponService = {
   // ==========================
-  // Get All Coupons
+  // Get All Coupons (Admin)
   // ==========================
   getAllCoupons: async (params = {}) => {
-    const response = await axiosInstance.get("/coupons", {
+    const response = await axiosInstance.get("/api/admin/coupons", {
       params,
     });
 
@@ -13,22 +13,22 @@ const couponService = {
   },
 
   // ==========================
-  // Get Coupon By ID
+  // Get Coupon By ID (Admin)
   // ==========================
   getCouponById: async (id) => {
     const response = await axiosInstance.get(
-      `/coupons/${id}`
+      `/api/admin/coupons/${id}`
     );
 
     return response.data;
   },
 
   // ==========================
-  // Create Coupon
+  // Create Coupon (Admin)
   // ==========================
   createCoupon: async (couponData) => {
     const response = await axiosInstance.post(
-      "/coupons",
+      "/api/admin/coupons",
       couponData
     );
 
@@ -36,11 +36,11 @@ const couponService = {
   },
 
   // ==========================
-  // Update Coupon
+  // Update Coupon (Admin)
   // ==========================
   updateCoupon: async (id, couponData) => {
     const response = await axiosInstance.put(
-      `/coupons/${id}`,
+      `/api/admin/coupons/${id}`,
       couponData
     );
 
@@ -48,24 +48,25 @@ const couponService = {
   },
 
   // ==========================
-  // Delete Coupon
+  // Delete Coupon (Admin)
   // ==========================
   deleteCoupon: async (id) => {
     const response = await axiosInstance.delete(
-      `/coupons/${id}`
+      `/api/admin/coupons/${id}`
     );
 
     return response.data;
   },
 
   // ==========================
-  // Validate Coupon
+  // Validate Coupon (Customer)
   // ==========================
-  validateCoupon: async (code) => {
+  validateCoupon: async (code, cartTotal = 0) => {
     const response = await axiosInstance.post(
-      "/coupons/validate",
+      "/api/coupons/validate",
       {
         code,
+        cart_total: cartTotal,
       }
     );
 
@@ -73,30 +74,22 @@ const couponService = {
   },
 
   // ==========================
-  // Search Coupons
+  // Search Coupons (Admin)
   // ==========================
   searchCoupons: async (keyword) => {
     const response = await axiosInstance.get(
-      "/coupons/search",
-      {
-        params: {
-          keyword,
-        },
-      }
+      `/api/admin/coupons/search/${keyword}`
     );
 
     return response.data;
   },
 
   // ==========================
-  // Filter Coupons
+  // Filter Coupons By Status (Admin)
   // ==========================
-  filterCoupons: async (filters) => {
+  filterCouponsByStatus: async (status) => {
     const response = await axiosInstance.get(
-      "/coupons/filter",
-      {
-        params: filters,
-      }
+      `/api/admin/coupons/filter/status/${status}`
     );
 
     return response.data;

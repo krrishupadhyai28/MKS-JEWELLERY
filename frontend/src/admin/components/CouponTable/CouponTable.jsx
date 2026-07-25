@@ -1,11 +1,28 @@
 import CouponRow from "../CouponRow/CouponRow";
-import { couponsData } from "../../data/couponsData";
 
 function CouponTable({
+  coupons = [],
+  loading = false,
   onView,
   onEdit,
   onDelete,
 }) {
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+        <p className="text-gray-500">Loading coupons...</p>
+      </div>
+    );
+  }
+
+  if (!coupons || coupons.length === 0) {
+    return (
+      <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+        <p className="text-gray-500">No coupons found</p>
+      </div>
+    );
+  }
+
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
@@ -34,10 +51,6 @@ function CouponTable({
               </th>
 
               <th className="px-6 py-4 text-center text-sm font-semibold">
-                Usage
-              </th>
-
-              <th className="px-6 py-4 text-center text-sm font-semibold">
                 Expiry Date
               </th>
 
@@ -55,10 +68,10 @@ function CouponTable({
 
           <tbody>
 
-            {couponsData.map((coupon) => (
+            {coupons.map((coupon) => (
 
               <CouponRow
-                key={coupon.id}
+                key={coupon.coupon_id}
                 coupon={coupon}
                 onView={onView}
                 onEdit={onEdit}

@@ -2161,6 +2161,385 @@ app.delete("/api/admin/products/:id", authenticateToken, requireAdmin, async (re
   }
 });
 
+// ==========================================
+// COUPON MANAGEMENT APIs
+// ==========================================
+
+// GET ALL COUPONS (Admin only)
+app.get("/api/admin/coupons", authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        coupon_id,
+        code,
+        discount_type,
+        discount_value,
+        min_order_amount,
+        max_discount,
+        expiry_date,
+        is_active,
+        created_at
+      FROM coupons
+      ORDER BY created_at DESC
+    `);
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Fetch Coupons Error:", err);
+    res.status(500).json({ error: "Failed to fetch coupons" });
+  }
+});
+
+// GET SINGLE COUPON BY ID
+app.get("/api/admin/coupons/:id", authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `
+      SELECT
+        coupon_id,
+        code,
+        discount_type,
+        discount_value,
+        min_order_amount,
+        max_discount,
+        expiry_date,
+        is_active,
+        created_at
+      FROM coupons
+      WHERE coupon_id = $1
+      `,
+      [req.params.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Coupon not found" });
+    }
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error("Fetch Coupon Error:", err);
+    res.status(500).json({ error: "Failed to fetch coupon" });
+  }
+});
+
+// CREATE NEW COUPON
+app.post("/api/admin/coupons", authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const {
+      code,
+      discount_type,
+      discount_value,
+      min_order_amount = 0,
+      max_discount = null,
+      expiry_date,
+      is_active = true,
+    } = req.body;
+
+    // Validation
+    if (!code || !discount_type || discount_value === undefined) {
+      return res.status(400).json({
+        error: "Code, discount_type, and discount_value are required",
+      });
+    }
+
+    if (!["percentage", "fixed"].includes(discount_type.toLowerCase())) {
+      return res.status(400).json({
+        error: "Discount type must be 'percentage' or 'fixed'",
+      });
+    }
+
+    if (discount_value < 0) {
+      return res.status(400).json({
+        error: "Discount value must be non-negative",
+      });
+    }
+
+    const result = await pool.query(
+      `
+      INSERT INTO coupons
+      (code, discount_type, discount_value, min_order_amount, max_discount, expiry_date, is_active)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      RETURNING *
+      `,
+      [
+        code.toUpperCase().trim(),
+        discount_type.toLowerCase(),
+        discount_value,
+        min_order_amount || 0,
+        max_discount || null,
+        expiry_date || null,
+        is_active,
+      ]
+    );
+
+    res.status(201).json({
+      message: "Coupon created successfully",
+      coupon: result.rows[0],
+    });
+  } catch (err) {
+    console.error("Create Coupon Error:", err);
+
+    if (err.code === "23505") {
+      return res.status(400).json({
+        error: "Coupon code already exists",
+      });
+    }
+
+    res.status(500).json({ error: "Failed to create coupon" });
+  }
+});
+
+// UPDATE COUPON
+app.put("/api/admin/coupons/:id", authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const {
+      code,
+      discount_type,
+      discount_value,
+      min_order_amount,
+      max_discount,
+      expiry_date,
+      is_active,
+    } = req.body;
+
+    // Validation
+    if (discount_type && !["percentage", "fixed"].includes(discount_type.toLowerCase())) {
+      return res.status(400).json({
+        error: "Discount type must be 'percentage' or 'fixed'",
+      });
+    }
+
+    if (discount_value !== undefined && discount_value < 0) {
+      return res.status(400).json({
+        error: "Discount value must be non-negative",
+      });
+    }
+
+    const result = await pool.query(
+      `
+      UPDATE coupons
+      SET
+        code = COALESCE($1, code),
+        discount_type = COALESCE($2, discount_type),
+        discount_value = COALESCE($3, discount_value),
+        min_order_amount = COALESCE($4, min_order_amount),
+        max_discount = COALESCE($5, max_discount),
+        expiry_date = COALESCE($6, expiry_date),
+        is_active = COALESCE($7, is_active)
+      WHERE coupon_id = $8
+      RETURNING *
+      `,
+      [
+        code ? code.toUpperCase().trim() : null,
+        discount_type ? discount_type.toLowerCase() : null,
+        discount_value,
+        min_order_amount,
+        max_discount,
+        expiry_date,
+        is_active !== undefined ? is_active : null,
+        req.params.id,
+      ]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Coupon not found" });
+    }
+
+    res.json({
+      message: "Coupon updated successfully",
+      coupon: result.rows[0],
+    });
+  } catch (err) {
+    console.error("Update Coupon Error:", err);
+
+    if (err.code === "23505") {
+      return res.status(400).json({
+        error: "Coupon code already exists",
+      });
+    }
+
+    res.status(500).json({ error: "Failed to update coupon" });
+  }
+});
+
+// DELETE COUPON
+app.delete("/api/admin/coupons/:id", authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `
+      DELETE FROM coupons
+      WHERE coupon_id = $1
+      RETURNING *
+      `,
+      [req.params.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Coupon not found" });
+    }
+
+    res.json({
+      message: "Coupon deleted successfully",
+      coupon: result.rows[0],
+    });
+  } catch (err) {
+    console.error("Delete Coupon Error:", err);
+    res.status(500).json({ error: "Failed to delete coupon" });
+  }
+});
+
+// VALIDATE COUPON (For checkout - Customer facing)
+app.post("/api/coupons/validate", async (req, res) => {
+  try {
+    const { code, cart_total = 0 } = req.body;
+
+    if (!code) {
+      return res.status(400).json({ error: "Coupon code is required" });
+    }
+
+    const result = await pool.query(
+      `
+      SELECT
+        coupon_id,
+        code,
+        discount_type,
+        discount_value,
+        min_order_amount,
+        max_discount,
+        expiry_date,
+        is_active
+      FROM coupons
+      WHERE code = $1
+      `,
+      [code.toUpperCase().trim()]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Coupon not found" });
+    }
+
+    const coupon = result.rows[0];
+
+    // Validate coupon
+    if (!coupon.is_active) {
+      return res.status(400).json({ error: "This coupon is inactive" });
+    }
+
+    if (coupon.expiry_date && new Date(coupon.expiry_date) < new Date()) {
+      return res.status(400).json({ error: "This coupon has expired" });
+    }
+
+    if (cart_total < coupon.min_order_amount) {
+      return res.status(400).json({
+        error: `Minimum order amount of ₹${coupon.min_order_amount} required`,
+      });
+    }
+
+    // Calculate discount amount
+    let discountAmount = 0;
+    if (coupon.discount_type === "percentage") {
+      discountAmount = (cart_total * coupon.discount_value) / 100;
+      if (coupon.max_discount) {
+        discountAmount = Math.min(discountAmount, coupon.max_discount);
+      }
+    } else if (coupon.discount_type === "fixed") {
+      discountAmount = coupon.discount_value;
+    }
+
+    res.json({
+      valid: true,
+      coupon: {
+        coupon_id: coupon.coupon_id,
+        code: coupon.code,
+        discount_type: coupon.discount_type,
+        discount_value: coupon.discount_value,
+        max_discount: coupon.max_discount,
+      },
+      discount_amount: parseFloat(discountAmount.toFixed(2)),
+      final_amount: parseFloat((cart_total - discountAmount).toFixed(2)),
+    });
+  } catch (err) {
+    console.error("Validate Coupon Error:", err);
+    res.status(500).json({ error: "Failed to validate coupon" });
+  }
+});
+
+// SEARCH COUPONS (Admin only)
+app.get("/api/admin/coupons/search/:keyword", authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const { keyword } = req.params;
+
+    const result = await pool.query(
+      `
+      SELECT
+        coupon_id,
+        code,
+        discount_type,
+        discount_value,
+        min_order_amount,
+        max_discount,
+        expiry_date,
+        is_active,
+        created_at
+      FROM coupons
+      WHERE code ILIKE $1
+      ORDER BY created_at DESC
+      `,
+      [`%${keyword}%`]
+    );
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Search Coupons Error:", err);
+    res.status(500).json({ error: "Failed to search coupons" });
+  }
+});
+
+// FILTER COUPONS BY STATUS (Admin only)
+app.get("/api/admin/coupons/filter/status/:status", authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const { status } = req.params;
+    let query = `
+      SELECT
+        coupon_id,
+        code,
+        discount_type,
+        discount_value,
+        min_order_amount,
+        max_discount,
+        expiry_date,
+        is_active,
+        created_at
+      FROM coupons
+    `;
+
+    const now = new Date();
+
+    if (status === "active") {
+      query += `
+        WHERE is_active = true
+        AND (expiry_date IS NULL OR expiry_date > NOW())
+      `;
+    } else if (status === "expired") {
+      query += `
+        WHERE expiry_date IS NOT NULL AND expiry_date <= NOW()
+      `;
+    } else if (status === "inactive") {
+      query += `
+        WHERE is_active = false
+      `;
+    }
+
+    query += ` ORDER BY created_at DESC`;
+
+    const result = await pool.query(query);
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Filter Coupons Error:", err);
+    res.status(500).json({ error: "Failed to filter coupons" });
+  }
+});
+
 app.get("/api/admin/orders", authenticateToken, requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(`

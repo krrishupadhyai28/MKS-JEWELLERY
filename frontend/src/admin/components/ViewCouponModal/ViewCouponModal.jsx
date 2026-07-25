@@ -1,4 +1,5 @@
 import { FaTimes, FaTicketAlt } from "react-icons/fa";
+import { format } from "date-fns";
 
 function ViewCouponModal({
   open,
@@ -7,26 +8,46 @@ function ViewCouponModal({
 }) {
   if (!open || !coupon) return null;
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "Active":
-        return "bg-green-100 text-green-700";
-
-      case "Expired":
-        return "bg-red-100 text-red-700";
-
-      case "Scheduled":
-        return "bg-blue-100 text-blue-700";
-
-      default:
-        return "bg-gray-100 text-gray-700";
+  const getStatusColor = (coupon) => {
+    if (!coupon.is_active) {
+      return "bg-gray-100 text-gray-700";
     }
+
+    if (coupon.expiry_date && new Date(coupon.expiry_date) < new Date()) {
+      return "bg-red-100 text-red-700";
+    }
+
+    return "bg-green-100 text-green-700";
   };
 
-  const usagePercentage = Math.min(
-    (coupon.used / coupon.usageLimit) * 100,
-    100
-  );
+  const getStatus = (coupon) => {
+    if (!coupon.is_active) {
+      return "Inactive";
+    }
+
+    if (coupon.expiry_date && new Date(coupon.expiry_date) < new Date()) {
+      return "Expired";
+    }
+
+    return "Active";
+  };
+
+  const formatCurrency = (value) => {
+    return parseFloat(value).toLocaleString("en-IN");
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return "No Expiry";
+    return format(new Date(dateString), "dd MMM yyyy");
+  };
+
+  const formatDiscount = () => {
+    if (coupon.discount_type === "percentage") {
+      return `${coupon.discount_value}%`;
+    } else {
+      return `₹${formatCurrency(coupon.discount_value)}`;
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -48,7 +69,7 @@ function ViewCouponModal({
             </h2>
 
             <p className="mt-2 text-sm text-gray-500">
-              Coupon ID : #{coupon.id}
+              Coupon Code : {coupon.code}
             </p>
 
           </div>
@@ -96,8 +117,8 @@ function ViewCouponModal({
                     Discount Type
                   </span>
 
-                  <span className="font-medium">
-                    {coupon.type}
+                  <span className="capitalize font-medium">
+                    {coupon.discount_type}
                   </span>
 
                 </div>
@@ -105,11 +126,11 @@ function ViewCouponModal({
                 <div className="flex justify-between">
 
                   <span className="text-gray-500">
-                    Discount
+                    Discount Amount
                   </span>
 
                   <span className="font-semibold">
-                    {coupon.discount}
+                    {formatDiscount()}
                   </span>
 
                 </div>
@@ -117,46 +138,28 @@ function ViewCouponModal({
                 <div className="flex justify-between">
 
                   <span className="text-gray-500">
-                    Minimum Order
+                    Minimum Order Amount
                   </span>
 
                   <span className="font-semibold">
-                    ₹{coupon.minOrder.toLocaleString()}
+                    ₹{formatCurrency(coupon.min_order_amount || 0)}
                   </span>
 
                 </div>
 
-              </div>
+                {coupon.max_discount && (
+                  <div className="flex justify-between">
 
-            </div>
+                    <span className="text-gray-500">
+                      Maximum Discount
+                    </span>
 
-            <div className="rounded-2xl border p-6">
+                    <span className="font-semibold">
+                      ₹{formatCurrency(coupon.max_discount)}
+                    </span>
 
-              <h3 className="mb-5 text-lg font-semibold">
-                Validity
-              </h3>
-
-              <div className="space-y-4">
-
-                <div className="flex justify-between">
-
-                  <span className="text-gray-500">
-                    Start Date
-                  </span>
-
-                  <span>{coupon.startDate}</span>
-
-                </div>
-
-                <div className="flex justify-between">
-
-                  <span className="text-gray-500">
-                    Expiry Date
-                  </span>
-
-                  <span>{coupon.expiryDate}</span>
-
-                </div>
+                  </div>
+                )}
 
               </div>
 
@@ -171,51 +174,52 @@ function ViewCouponModal({
             <div className="rounded-2xl border p-6">
 
               <h3 className="mb-5 text-lg font-semibold">
-                Coupon Usage
+                Validity & Status
               </h3>
 
-              <div className="mb-4 flex justify-between">
+              <div className="space-y-4">
 
-                <span>
-                  Used
-                </span>
+                <div className="flex justify-between">
 
-                <span className="font-semibold">
-                  {coupon.used} / {coupon.usageLimit}
-                </span>
+                  <span className="text-gray-500">
+                    Expiry Date
+                  </span>
+
+                  <span className="font-semibold">
+                    {formatDate(coupon.expiry_date)}
+                  </span>
+
+                </div>
+
+                <div className="flex justify-between">
+
+                  <span className="text-gray-500">
+                    Created
+                  </span>
+
+                  <span className="font-semibold">
+                    {formatDate(coupon.created_at)}
+                  </span>
+
+                </div>
+
+                <div className="mt-6 flex justify-between items-center">
+
+                  <span className="text-gray-500">
+                    Current Status
+                  </span>
+
+                  <span
+                    className={`rounded-full px-4 py-2 text-sm font-semibold ${getStatusColor(
+                      coupon
+                    )}`}
+                  >
+                    {getStatus(coupon)}
+                  </span>
+
+                </div>
 
               </div>
-
-              <div className="h-3 overflow-hidden rounded-full bg-gray-200">
-
-                <div
-                  className="h-full rounded-full bg-[#C9A227]"
-                  style={{
-                    width: `${usagePercentage}%`,
-                  }}
-                />
-
-              </div>
-
-              <p className="mt-3 text-right text-sm text-gray-500">
-                {usagePercentage.toFixed(0)}% Used
-              </p>
-
-            </div>
-
-            <div className="rounded-2xl border p-6">
-
-              <h3 className="mb-5 text-lg font-semibold">
-                Status
-              </h3>
-
-              <span
-                className={`rounded-full px-4 py-2 text-sm font-semibold ${getStatusColor(
-                  coupon.status
-                )}`}
-              >
-                {coupon.status}
-              </span>
 
             </div>
 
