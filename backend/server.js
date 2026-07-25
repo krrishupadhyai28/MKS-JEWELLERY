@@ -1844,7 +1844,9 @@ app.get("/api/admin/dashboard", authenticateToken, requireAdmin, async (req, res
         title,
         quantity
       FROM products
-      WHERE quantity <= 10
+      WHERE
+        quantity <= 10
+        AND is_active = true
       ORDER BY quantity ASC
       LIMIT 5
     `);
@@ -2666,13 +2668,13 @@ app.put(
         `UPDATE users
          SET full_name = $1,
              email = $2,
-             status = $4
-         WHERE id = $5 AND role = 'customer'
+             status = $3
+         WHERE id = $4 AND role = 'customer'
          RETURNING
            id,
            full_name AS name,
            email,
-           phone,
+         
            role,
            status,
            created_at`,
@@ -2864,10 +2866,12 @@ app.put(
       // Current stock & title fetch + Row Locking (FOR UPDATE)
       const current = await client.query(
         `
-        SELECT quantity, title
+        SELECT 
+          quantity,
+          title
         FROM product_catalogue
-        WHERE product_id = $1
-        FOR UPDATE
+        WHERE id = $1
+       
         `,
         [productId]
       );
@@ -2903,13 +2907,18 @@ app.put(
       // 1. Stock update query
       const updated = await client.query(
         `
-        UPDATE product_catalogue
-        SET quantity = $1
-        WHERE product_id = $2
-        RETURNING *
+       UPDATE products
+        SET
+          quantity = $1,
+          updated_at = NOW()
+        WHERE id = $2
+        RETURNING
+          id AS product_id,
+          title,
+          quantity
         `,
         [stock, productId]
-      );
+      );      
 
       const updatedProduct = updated.rows[0];
 
@@ -2971,18 +2980,23 @@ app.put(
       res.json(updatedProduct);
 
     } catch (err) {
-      // Safe Rollback Guard (bina fail huye disconnect handle karne ke liye)
+      
       if (client) {
         try {
           await client.query("ROLLBACK");
-        } catch (_) {
-          // Connection loss pe rollback error ignore
-        }
+        } catch (_) {}
       }
 
-      console.error("Inventory update error:", err);
+      console.error("========== INVENTORY UPDATE ERROR ==========");
+      console.error(err);
+      console.error("Message:", err.message);
+      console.error("Detail:", err.detail);
+      console.error("Code:", err.code);
+
       res.status(500).json({
-        error: "Failed to update inventory",
+        error: err.message,
+        detail: err.detail,
+        code: err.code,
       });
     } finally {
       if (client) {
