@@ -3,6 +3,7 @@ import {
   FaEdit,
   FaTrash,
 } from "react-icons/fa";
+import { format } from "date-fns";
 
 function CouponRow({
   coupon,
@@ -10,26 +11,45 @@ function CouponRow({
   onEdit,
   onDelete,
 }) {
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "Active":
-        return "bg-green-100 text-green-700";
+  const getStatusColor = (coupon) => {
+    if (!coupon.is_active) {
+      return "bg-gray-100 text-gray-700";
+    }
+    
+    if (coupon.expiry_date && new Date(coupon.expiry_date) < new Date()) {
+      return "bg-red-100 text-red-700";
+    }
 
-      case "Expired":
-        return "bg-red-100 text-red-700";
+    return "bg-green-100 text-green-700";
+  };
 
-      case "Scheduled":
-        return "bg-blue-100 text-blue-700";
+  const getStatus = (coupon) => {
+    if (!coupon.is_active) {
+      return "Inactive";
+    }
+    
+    if (coupon.expiry_date && new Date(coupon.expiry_date) < new Date()) {
+      return "Expired";
+    }
 
-      default:
-        return "bg-gray-100 text-gray-700";
+    return "Active";
+  };
+
+  const formatCurrency = (value) => {
+    return parseFloat(value).toLocaleString("en-IN");
+  };
+
+  const formatDiscount = () => {
+    if (coupon.discount_type === "percentage") {
+      return `${coupon.discount_value}%`;
+    } else {
+      return `₹${formatCurrency(coupon.discount_value)}`;
     }
   };
 
-  const usagePercentage = Math.min(
-    (coupon.used / coupon.usageLimit) * 100,
-    100
-  );
+  const expiryDate = coupon.expiry_date
+    ? format(new Date(coupon.expiry_date), "dd MMM yyyy")
+    : "No Expiry";
 
   return (
     <tr className="border-b transition hover:bg-gray-50">
@@ -45,7 +65,7 @@ function CouponRow({
           </h3>
 
           <p className="text-xs text-gray-500">
-            ID : #{coupon.id}
+            ID : {coupon.coupon_id.substring(0, 8)}...
           </p>
 
         </div>
@@ -54,59 +74,26 @@ function CouponRow({
 
       {/* Type */}
 
-      <td className="px-6 py-4 text-center">
-        {coupon.type}
+      <td className="px-6 py-4 text-center capitalize">
+        {coupon.discount_type}
       </td>
 
       {/* Discount */}
 
       <td className="px-6 py-4 text-center font-semibold text-[#C9A227]">
-        {coupon.discount}
+        {formatDiscount()}
       </td>
 
       {/* Minimum Order */}
 
       <td className="px-6 py-4 text-center">
-        ₹{coupon.minOrder.toLocaleString()}
-      </td>
-
-      {/* Usage */}
-
-      <td className="px-6 py-4">
-
-        <div>
-
-          <div className="mb-1 flex justify-between text-xs text-gray-500">
-
-            <span>
-              {coupon.used}/{coupon.usageLimit}
-            </span>
-
-            <span>
-              {usagePercentage.toFixed(0)}%
-            </span>
-
-          </div>
-
-          <div className="h-2 overflow-hidden rounded-full bg-gray-200">
-
-            <div
-              className="h-full rounded-full bg-[#C9A227]"
-              style={{
-                width: `${usagePercentage}%`,
-              }}
-            />
-
-          </div>
-
-        </div>
-
+        ₹{formatCurrency(coupon.min_order_amount || 0)}
       </td>
 
       {/* Expiry */}
 
-      <td className="px-6 py-4 text-center">
-        {coupon.expiryDate}
+      <td className="px-6 py-4 text-center text-sm">
+        {expiryDate}
       </td>
 
       {/* Status */}
@@ -115,10 +102,10 @@ function CouponRow({
 
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusColor(
-            coupon.status
+            coupon
           )}`}
         >
-          {coupon.status}
+          {getStatus(coupon)}
         </span>
 
       </td>
@@ -132,6 +119,7 @@ function CouponRow({
           <button
             onClick={() => onView(coupon)}
             className="rounded-lg bg-blue-50 p-2 text-blue-600 transition hover:bg-blue-100"
+            title="View"
           >
             <FaEye />
           </button>
@@ -139,6 +127,7 @@ function CouponRow({
           <button
             onClick={() => onEdit(coupon)}
             className="rounded-lg bg-yellow-50 p-2 text-yellow-600 transition hover:bg-yellow-100"
+            title="Edit"
           >
             <FaEdit />
           </button>
@@ -146,6 +135,7 @@ function CouponRow({
           <button
             onClick={() => onDelete(coupon)}
             className="rounded-lg bg-red-50 p-2 text-red-600 transition hover:bg-red-100"
+            title="Delete"
           >
             <FaTrash />
           </button>
