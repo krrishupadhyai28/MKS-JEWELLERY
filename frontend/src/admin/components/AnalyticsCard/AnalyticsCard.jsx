@@ -45,7 +45,7 @@ function AnalyticsCard({
             {value}
           </h2>
 
-          <p className="mt-3 text-sm font-semibold text-green-600">
+          <p className={`mt-3 text-sm font-semibold ${currentColor.text}`}>
             {change} this month
           </p>
 

@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { FiTag } from "react-icons/fi";
 import LoadingButton from "../../components/LoadingButton/LoadingButton";
 import MainLayout from "../../layouts/MainLayout";
 import { useCart } from "../../context/CartContext";
@@ -11,17 +12,32 @@ function Checkout() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
-  const { cart, clearCart } = useCart();
-  const { isAuthenticated } = useCustomerAuth();
-
-  // Address states
   const [addresses, setAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState(null);
-  
-  // Payment method state
   const [paymentMethod, setPaymentMethod] = useState("cod");
+  const [couponCode, setCouponCode] = useState("");
+  const [showCouponForm, setShowCouponForm] = useState(false);
 
-  // Fetch addresses on mount
+  const {
+    cart,
+    clearCart,
+    subtotal,
+    discountAmount,
+    finalAmount,
+    appliedCoupon,
+    couponLoading,
+    cartLoading,
+    applyCoupon,
+    removeCoupon,
+    refreshCart,
+  } = useCart();
+  const { isAuthenticated } = useCustomerAuth();
+
+  useEffect(() => {
+    setCouponCode(appliedCoupon?.code || "");
+    setShowCouponForm(!appliedCoupon);
+  }, [appliedCoupon]);
+
   useEffect(() => {
     if (!isAuthenticated) {
       toast.error("Please login to view checkout.");
@@ -29,36 +45,31 @@ function Checkout() {
       return;
     }
 
-    const fetchAddresses = async () => {
+    const fetchCheckoutData = async () => {
       try {
+        await refreshCart({
+          silent: true,
+          silentCoupon: true,
+        });
+
         const res = await api.get("/api/addresses");
         setAddresses(res.data || []);
 
-        // Find default address if available
-        const defaultAddress = res.data?.find((a) => a.is_default);
+        const defaultAddress = res.data?.find((address) => address.is_default);
         if (defaultAddress) {
           setSelectedAddress(defaultAddress.address_id);
         } else if (res.data?.length > 0) {
-          // Fallback to first address if no default is set
           setSelectedAddress(res.data[0].address_id);
         }
       } catch (err) {
-        console.error("Failed to load addresses:", err);
-        toast.error("Failed to load saved addresses.");
+        toast.error(err.response?.data?.error || "Failed to load checkout details.");
       } finally {
         setPageLoading(false);
       }
     };
 
-    fetchAddresses();
+    fetchCheckoutData();
   }, [isAuthenticated, navigate]);
-
-  // Safe Subtotal Calculation
-  const subtotal = cart.reduce(
-    (total, item) =>
-      total + Number(item.price || item.price_at_time || 0) * (item.quantity || 1),
-    0
-  );
 
   const handlePlaceOrder = async () => {
     if (!isAuthenticated) {
@@ -80,28 +91,37 @@ function Checkout() {
     setLoading(true);
 
     try {
+      await refreshCart({
+        silent: true,
+        silentCoupon: true,
+      });
+
+      const latestAppliedCoupon = JSON.parse(
+        localStorage.getItem("appliedCoupon") || "null"
+      );
+
       const response = await api.post("/api/orders", {
         address_id: selectedAddress,
         paymentMethod,
+        coupon_code: latestAppliedCoupon?.code || null,
+        discount: latestAppliedCoupon?.discount_amount || discountAmount,
+        discount_amount: latestAppliedCoupon?.discount_amount || discountAmount,
+        final_amount: latestAppliedCoupon?.final_amount || finalAmount,
       });
 
       toast.success(response.data.message || "Order placed successfully!");
-      
-      if (clearCart) {
-        clearCart();
-      }
-      
+      clearCart();
+
       navigate("/order-success", {
         state: {
           orderId: response.data.orderId,
         },
       });
     } catch (error) {
-      console.error("Order processing failed:", error);
       toast.error(
-        error.response?.data?.error || 
-        error.response?.data?.message || 
-        "Failed to place order."
+        error.response?.data?.error ||
+          error.response?.data?.message ||
+          "Failed to place order."
       );
     } finally {
       setLoading(false);
@@ -111,7 +131,7 @@ function Checkout() {
   if (pageLoading) {
     return (
       <MainLayout>
-        <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center">
+        <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2]">
           <p className="text-xl font-medium text-gray-600">Loading checkout details...</p>
         </div>
       </MainLayout>
@@ -121,20 +141,17 @@ function Checkout() {
   return (
     <MainLayout>
       <section className="min-h-screen bg-[#FAF7F2] py-20">
-        <div className="max-w-7xl mx-auto px-6">
+        <div className="mx-auto max-w-7xl px-6">
           <h1 className="text-5xl font-bold">Checkout</h1>
           <p className="mt-3 text-gray-500">Complete your order securely.</p>
 
           <div className="mt-12 grid gap-10 lg:grid-cols-3">
-            {/* Left Side: Address & Payment */}
-            <div className="lg:col-span-2 space-y-8">
-              
-              {/* Address Selection Block */}
+            <div className="space-y-8 lg:col-span-2">
               <div className="rounded-3xl bg-white p-8 shadow">
-                <div className="flex justify-between items-center mb-6">
+                <div className="mb-6 flex items-center justify-between">
                   <h2 className="text-2xl font-bold">Choose Delivery Address</h2>
-                  <Link 
-                    to="/saved-address" 
+                  <Link
+                    to="/saved-address"
                     className="text-sm font-semibold text-[#C9A227] hover:underline"
                   >
                     + Add New Address
@@ -142,11 +159,11 @@ function Checkout() {
                 </div>
 
                 {addresses.length === 0 ? (
-                  <div className="text-center py-8 border-2 border-dashed border-gray-200 rounded-2xl">
-                    <p className="text-gray-500 mb-4">No saved addresses found.</p>
+                  <div className="rounded-2xl border-2 border-dashed border-gray-200 py-8 text-center">
+                    <p className="mb-4 text-gray-500">No saved addresses found.</p>
                     <Link
                       to="/saved-address"
-                      className="inline-block px-6 py-3 bg-black text-white font-semibold rounded-xl hover:bg-[#C9A227] transition"
+                      className="inline-block rounded-xl bg-black px-6 py-3 font-semibold text-white transition hover:bg-[#C9A227]"
                     >
                       Add Address to Continue
                     </Link>
@@ -157,7 +174,7 @@ function Checkout() {
                       <div
                         key={address.address_id}
                         onClick={() => setSelectedAddress(address.address_id)}
-                        className={`flex gap-4 cursor-pointer rounded-xl border p-5 transition items-start ${
+                        className={`flex cursor-pointer items-start gap-4 rounded-xl border p-5 transition ${
                           selectedAddress === address.address_id
                             ? "border-[#C9A227] bg-yellow-50/40"
                             : "border-gray-200 hover:border-gray-300"
@@ -170,14 +187,15 @@ function Checkout() {
                           onChange={() => setSelectedAddress(address.address_id)}
                           className="mt-1 accent-[#C9A227]"
                         />
-                        <div className="text-sm text-gray-600 space-y-0.5">
-                          <p className="font-semibold text-gray-900 text-base mb-1">
+                        <div className="space-y-0.5 text-sm text-gray-600">
+                          <p className="mb-1 text-base font-semibold text-gray-900">
                             {address.full_name}
                           </p>
                           <p>{address.address_line1}</p>
                           {address.address_line2 && <p>{address.address_line2}</p>}
                           <p>
-                            {address.city}, {address.state} - <span className="font-medium text-gray-800">{address.pincode}</span>
+                            {address.city}, {address.state} -{" "}
+                            <span className="font-medium text-gray-800">{address.pincode}</span>
                           </p>
                           <p className="pt-1 text-xs text-gray-500">Phone: {address.phone}</p>
                         </div>
@@ -187,68 +205,58 @@ function Checkout() {
                 )}
               </div>
 
-              {/* Payment Method Block */}
               <div className="rounded-3xl bg-white p-8 shadow">
-                <h3 className="text-2xl font-bold mb-6">Payment Method</h3>
+                <h3 className="mb-6 text-2xl font-bold">Payment Method</h3>
                 <div className="space-y-4">
-                  <label className="flex items-center gap-3 rounded-xl border p-4 cursor-pointer transition hover:bg-gray-50">
-                    <input 
-                      type="radio" 
-                      name="paymentMethod" 
+                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition hover:bg-gray-50">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
                       value="cod"
                       checked={paymentMethod === "cod"}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      onChange={(event) => setPaymentMethod(event.target.value)}
                       className="accent-[#C9A227]"
                     />
                     <span className="font-medium text-gray-800">Cash on Delivery</span>
                   </label>
-                  <label className="flex items-center gap-3 rounded-xl border p-4 cursor-pointer transition hover:bg-gray-50">
-                    <input 
-                      type="radio" 
-                      name="paymentMethod" 
+                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition hover:bg-gray-50">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
                       value="upi"
                       checked={paymentMethod === "upi"}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      onChange={(event) => setPaymentMethod(event.target.value)}
                       className="accent-[#C9A227]"
                     />
                     <span className="font-medium text-gray-800">UPI Payment</span>
                   </label>
-                  <label className="flex items-center gap-3 rounded-xl border p-4 cursor-pointer transition hover:bg-gray-50">
-                    <input 
-                      type="radio" 
-                      name="paymentMethod" 
+                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition hover:bg-gray-50">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
                       value="card"
                       checked={paymentMethod === "card"}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      onChange={(event) => setPaymentMethod(event.target.value)}
                       className="accent-[#C9A227]"
                     />
                     <span className="font-medium text-gray-800">Credit / Debit Card</span>
                   </label>
                 </div>
               </div>
-
             </div>
 
-            {/* Right Side: Order Summary */}
             <div className="h-fit rounded-3xl bg-white p-8 shadow">
               <h2 className="text-2xl font-bold">Order Summary</h2>
 
               <div className="mt-8 space-y-5">
-                {cart.map((item, index) => (
-                  <div key={`${item.id}-${index}`} className="flex justify-between items-start">
+                {cart.map((item) => (
+                  <div key={item.id} className="flex items-start justify-between">
                     <div>
                       <p className="font-medium text-gray-800">{item.name}</p>
-                      {(item.selectedColor || item.selectedSize) && (
-                        <p className="text-xs text-gray-400 mt-0.5">
-                          {item.selectedColor && `Color: ${item.selectedColor}`}
-                          {item.selectedColor && item.selectedSize && " | "}
-                          {item.selectedSize && `Size: ${item.selectedSize}`}
-                        </p>
-                      )}
-                      <p className="text-xs text-gray-500 mt-1">Qty: {item.quantity || 1}</p>
+                      <p className="mt-1 text-xs text-gray-500">Qty: {item.quantity}</p>
                     </div>
                     <span className="font-medium text-gray-800">
-                      ₹{Number(item.price || item.price_at_time || 0) * (item.quantity || 1)}
+                      ₹{Number(item.subtotal || 0).toLocaleString("en-IN")}
                     </span>
                   </div>
                 ))}
@@ -256,32 +264,99 @@ function Checkout() {
                 <hr className="border-gray-100" />
 
                 <div className="flex justify-between text-sm text-gray-600">
-                  <span>Shipping</span>
-                  <span className="text-green-600 font-medium">FREE</span>
+                  <span>Subtotal</span>
+                  <span>₹{subtotal.toLocaleString("en-IN")}</span>
                 </div>
 
-                <div className="flex justify-between text-2xl font-bold text-gray-900 pt-2">
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>Discount</span>
+                  <span className="font-medium text-green-600">
+                    -₹{discountAmount.toLocaleString("en-IN")}
+                  </span>
+                </div>
+
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>Shipping</span>
+                  <span className="font-medium text-green-600">FREE</span>
+                </div>
+
+                <div className="flex justify-between text-sm text-gray-600">
+                  <span>GST</span>
+                  <span>Included</span>
+                </div>
+
+                {appliedCoupon?.code ? (
+                  <div className="flex items-center justify-between rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <FiTag />
+                      Applied Coupon
+                    </span>
+                    <span className="font-bold">{appliedCoupon.code}</span>
+                  </div>
+                ) : null}
+
+                <div className="flex justify-between pt-2 text-2xl font-bold text-gray-900">
                   <span>Total</span>
-                  <span>₹{subtotal}</span>
+                  <span>₹{finalAmount.toLocaleString("en-IN")}</span>
                 </div>
               </div>
 
               <div className="mt-8">
-                <input
-                  type="text"
-                  placeholder="Coupon Code"
-                  className="w-full rounded-xl border p-4 outline-none focus:border-[#C9A227]"
-                />
-                <button className="mt-4 w-full rounded-xl border border-[#C9A227] py-3 font-semibold text-[#C9A227] transition hover:bg-[#C9A227] hover:text-white">
-                  Apply Coupon
-                </button>
+                {appliedCoupon && !showCouponForm ? (
+                  <div className="rounded-2xl border border-green-200 bg-green-50 p-4">
+                    <p className="text-sm font-medium text-green-700">
+                      {appliedCoupon.code} is already applied from your cart.
+                    </p>
+
+                    <div className="mt-4 flex gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setShowCouponForm(true)}
+                        className="rounded-xl border border-[#C9A227] px-4 py-2 text-sm font-semibold text-[#C9A227] transition hover:bg-[#C9A227] hover:text-white"
+                      >
+                        Change Coupon
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeCoupon(true)}
+                        className="rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      type="text"
+                      value={couponCode}
+                      onChange={(event) => setCouponCode(event.target.value.toUpperCase())}
+                      placeholder="Coupon Code"
+                      className="w-full rounded-xl border p-4 outline-none focus:border-[#C9A227]"
+                    />
+                    <button
+                      type="button"
+                      disabled={couponLoading || cartLoading}
+                      onClick={async () => {
+                        const success = await applyCoupon(couponCode);
+
+                        if (success) {
+                          setShowCouponForm(false);
+                        }
+                      }}
+                      className="mt-4 w-full rounded-xl border border-[#C9A227] py-3 font-semibold text-[#C9A227] transition hover:bg-[#C9A227] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {couponLoading ? "Applying..." : "Apply Coupon"}
+                    </button>
+                  </>
+                )}
               </div>
 
               <LoadingButton
                 loading={loading}
-                disabled={addresses.length === 0}
+                disabled={addresses.length === 0 || cartLoading}
                 onClick={handlePlaceOrder}
-                className="mt-8 w-full rounded-xl bg-black py-4 font-semibold text-white transition hover:bg-[#C9A227] disabled:bg-gray-300 disabled:cursor-not-allowed"
+                className="mt-8 w-full rounded-xl bg-black py-4 font-semibold text-white transition hover:bg-[#C9A227] disabled:cursor-not-allowed disabled:bg-gray-300"
               >
                 Place Order
               </LoadingButton>

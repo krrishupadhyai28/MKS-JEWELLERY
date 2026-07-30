@@ -16,26 +16,37 @@ export function AuthProvider({ children }) {
     const adminData = localStorage.getItem("admin");
 
     if (token && adminData) {
-      setAdmin(JSON.parse(adminData));
+      try {
+        const parsed = JSON.parse(adminData);
+
+        if (parsed && typeof parsed === "object") {
+          setAdmin(parsed);
+        } else {
+          // Fallback agar storage mein pure "undefined" / "null" raw string save ho chuki ho
+          localStorage.removeItem("admin");
+          localStorage.removeItem("adminToken");
+        }
+      } catch (error) {
+        console.error("Invalid admin data in localStorage:", adminData);
+
+        // Corrupt JSON parsing fail hone par reset values
+        localStorage.removeItem("admin");
+        localStorage.removeItem("adminToken");
+      }
     }
 
     setLoading(false);
   }, []);
 
   // Login
-
   const login = (token, adminData) => {
     localStorage.setItem("adminToken", token);
-    localStorage.setItem(
-      "admin",
-      JSON.stringify(adminData)
-    );
+    localStorage.setItem("admin", JSON.stringify(adminData));
 
     setAdmin(adminData);
   };
 
   // Logout
-
   const logout = () => {
     localStorage.removeItem("adminToken");
     localStorage.removeItem("admin");

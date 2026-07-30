@@ -7,11 +7,13 @@ import {
   FiMenu,
   FiX,
   FiUser,
+  FiBell,
 } from "react-icons/fi";
 import SearchModal from "../SearchModal/SearchModal";
 import { useWishlist } from "../../context/WishlistContext";
 import { useCart } from "../../context/CartContext";
 import { useCustomerAuth } from "../../context/CustomerAuthContext";
+import { useNotifications } from "../../context/NotificationContext";
 
 const navLinks = [
   { name: "Home", path: "/" },
@@ -29,6 +31,7 @@ function Navbar() {
   const { wishlist } = useWishlist();
   const { cart } = useCart();
   const { isAuthenticated } = useCustomerAuth();
+  const { unreadCount } = useNotifications();
 
   // Smart Cart Count: Calculates total item quantities inside cart array
   const totalCartItems = cart.reduce(
@@ -167,6 +170,21 @@ function Navbar() {
               )}
             </Link>
 
+            {isAuthenticated && (
+              <Link
+                to="/notifications"
+                aria-label="Notifications"
+                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-gray-700 hover:bg-[#F8F6F2] hover:text-[#C9A227] transition hover:scale-105"
+              >
+                <FiBell size={19} />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-xs">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </Link>
+            )}
+
             {/* Desktop Auth Button */}
             {isAuthenticated ? (
               <Link
@@ -295,6 +313,28 @@ function Navbar() {
                     </span>
                   )}
                 </NavLink>
+
+                {isAuthenticated && (
+                  <NavLink
+                    to="/notifications"
+                    onClick={() => setMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 text-base font-medium py-1 transition ${
+                        isActive
+                          ? "text-[#C9A227]"
+                          : "text-gray-700 hover:text-[#C9A227]"
+                      }`
+                    }
+                  >
+                    <FiBell size={18} />
+                    <span>Notifications</span>
+                    {unreadCount > 0 && (
+                      <span className="ml-auto rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700 font-semibold">
+                        {unreadCount}
+                      </span>
+                    )}
+                  </NavLink>
+                )}
               </div>
             </div>
 

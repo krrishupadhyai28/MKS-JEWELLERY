@@ -87,6 +87,9 @@ function OrderDetails() {
   // Safe Case Normalization for backend data mismatch prevention
   const orderStatus = order.status?.toLowerCase();
   const paymentStatus = order.payment_status?.toLowerCase();
+  const subtotal = Number(order.total_amount || 0);
+  const discountAmount = Number(order.discount_amount || 0);
+  const finalAmount = Number(order.final_amount ?? subtotal);
 
   return (
     <MainLayout>
@@ -199,9 +202,23 @@ function OrderDetails() {
             <h2 className="text-2xl font-bold">Order Summary</h2>
             <div className="mt-6 space-y-4">
               <div className="flex justify-between text-gray-700">
-                <span>Total Amount</span>
+                <span>Subtotal</span>
+                <span>{formatCurrency(subtotal)}</span>
+              </div>
+              <div className="flex justify-between text-gray-700">
+                <span>Coupon</span>
+                <span>{order.coupon_code || "N/A"}</span>
+              </div>
+              <div className="flex justify-between text-gray-700">
+                <span>Discount</span>
+                <span className="font-medium text-green-600">
+                  -{formatCurrency(discountAmount)}
+                </span>
+              </div>
+              <div className="flex justify-between text-gray-700">
+                <span>Final Amount</span>
                 <span className="font-bold text-xl text-gray-900">
-                  {formatCurrency(order.total_amount)}
+                  {formatCurrency(finalAmount)}
                 </span>
               </div>
               <div className="flex justify-between items-center text-gray-700">

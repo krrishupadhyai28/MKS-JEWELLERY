@@ -168,6 +168,20 @@ function Profile() {
                 Saved Address
               </Link>
 
+              <Link
+                to="/returns"
+                className="mt-4 block w-full rounded-xl border py-3 text-center font-medium transition hover:bg-[#C9A227] hover:text-white"
+              >
+                Returns
+              </Link>
+
+              <Link
+                to="/notifications"
+                className="mt-4 block w-full rounded-xl border py-3 text-center font-medium transition hover:bg-[#C9A227] hover:text-white"
+              >
+                Notifications
+              </Link>
+
               <button
                 onClick={handleLogout}
                 disabled={loggingOut}

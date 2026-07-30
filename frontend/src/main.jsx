@@ -9,8 +9,10 @@ import App from "./App";
 import CartProvider from "./customer/context/CartContext";
 import { WishlistProvider } from "./customer/context/WishlistContext";
 import { CustomerAuthProvider } from "./customer/context/CustomerAuthContext";
+import { NotificationProvider } from "./customer/context/NotificationContext";
 
 import { AuthProvider } from "./admin/context/AuthContext";
+import { PermissionProvider } from "./admin/context/PermissionContext";
 import QueryProvider from "./providers/QueryProvider";
 
 import { Toaster } from "react-hot-toast";
@@ -23,23 +25,27 @@ createRoot(document.getElementById("root")).render(
         <QueryProvider>
           {/* Admin Authentication */}
           <AuthProvider>
-            {/* Customer Authentication */}
-            <CustomerAuthProvider>
-              <CartProvider>
-                <WishlistProvider>
-                  
-                  <App />
+            <PermissionProvider>
+              {/* Customer Authentication */}
+              <CustomerAuthProvider>
+                <NotificationProvider>
+                  <CartProvider>
+                    <WishlistProvider>
+                      
+                      <App />
 
-                  <Toaster
-                    position="top-right"
-                    toastOptions={{
-                      duration: 2000,
-                    }}
-                  />
-                  
-                </WishlistProvider>
-              </CartProvider>
-            </CustomerAuthProvider>
+                      <Toaster
+                        position="top-right"
+                        toastOptions={{
+                          duration: 2000,
+                        }}
+                      />
+                      
+                    </WishlistProvider>
+                  </CartProvider>
+                </NotificationProvider>
+              </CustomerAuthProvider>
+            </PermissionProvider>
           </AuthProvider>
         </QueryProvider>
       </BrowserRouter>

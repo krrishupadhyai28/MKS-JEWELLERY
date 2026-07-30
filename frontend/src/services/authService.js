@@ -1,97 +1,50 @@
-import axiosInstance from "./axiosInstance";
+import api from "./api";
+import adminApi from "./adminApi";
 
 const authService = {
-  // ==========================
-  // Login
-  // ==========================
-  login: async (credentials) => {
-    const response = await axiosInstance.post(
-      "/auth/login",
-      credentials
-    );
+  adminLogin: async (credentials) => {
+    const response = await adminApi.post("/api/admin/login", credentials);
+    
+    // Normalizing backend keys ('user' -> 'admin') for frontend compatibility
+    return {
+      token: response.data.token,
+      admin: response.data.user,
+    };
+  },
 
+  customerLogin: async (credentials) => {
+    const response = await api.post("/api/auth/login", credentials);
     return response.data;
   },
 
-  // ==========================
-  // Logout
-  // ==========================
-  logout: async () => {
-    const response = await axiosInstance.post(
-      "/auth/logout"
-    );
-
+  forgotPassword: async ({ email, role }) => {
+    const response = await api.post("/api/auth/forgot-password", { email, role });
     return response.data;
   },
 
-  // ==========================
-  // Forgot Password
-  // ==========================
-  forgotPassword: async (email) => {
-    const response = await axiosInstance.post(
-      "/auth/forgot-password",
-      { email }
-    );
-
+  verifyOtp: async ({ email, otp, role }) => {
+    const response = await api.post("/api/auth/verify-otp", { email, otp, role });
     return response.data;
   },
 
-  // ==========================
-  // Verify OTP
-  // ==========================
-  verifyOTP: async (data) => {
-    const response = await axiosInstance.post(
-      "/auth/verify-otp",
-      data
-    );
-
+  resetPassword: async ({ email, resetToken, newPassword, confirmPassword, role }) => {
+    const response = await api.post("/api/auth/reset-password", {
+      email,
+      resetToken,
+      newPassword,
+      confirmPassword,
+      role,
+    });
     return response.data;
   },
 
-  // ==========================
-  // Reset Password
-  // ==========================
-  resetPassword: async (data) => {
-    const response = await axiosInstance.post(
-      "/auth/reset-password",
-      data
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Change Password
-  // ==========================
-  changePassword: async (data) => {
-    const response = await axiosInstance.put(
-      "/auth/change-password",
-      data
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Get Logged In Admin
-  // ==========================
-  getProfile: async () => {
-    const response = await axiosInstance.get(
-      "/auth/profile"
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Update Profile
-  // ==========================
-  updateProfile: async (data) => {
-    const response = await axiosInstance.put(
-      "/auth/profile",
-      data
-    );
-
+  changePassword: async ({ currentPassword, newPassword, confirmPassword, isAdmin = false }) => {
+    const client = isAdmin ? adminApi : api;
+    const response = await client.put("/api/auth/change-password", {
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    });
     return response.data;
   },
 };

@@ -7,16 +7,32 @@ import {
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import api from "../../../services/api";
+import adminApi from "../../../services/adminApi";
 import toast from "react-hot-toast";
+import { useEffect, useState } from "react";
+import notificationService from "../../../services/notificationService";
 
 function Topbar() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, admin } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+  //   const loadUnread = async () => {
+  //     try {
+  //       const data = await notificationService.getUnreadCount(true);
+  //       setUnreadCount(Number(data?.unread_count || 0));
+  //     } catch {
+  //       setUnreadCount(0);
+  //     }
+  //   };
+
+  //   loadUnread();
+  }, []);
 
   const handleLogout = async () => {
     try {
-      await api.post("/api/auth/logout");
+      await adminApi.post("/api/auth/logout");
 
       logout();
 
@@ -53,7 +69,11 @@ function Topbar() {
 
         <button className="relative rounded-full p-3 transition hover:bg-gray-100">
           <FaBell size={18} />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500"></span>
+          {unreadCount > 0 && (
+            <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-semibold text-white">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
         </button>
 
         {/* Profile */}
@@ -64,9 +84,9 @@ function Topbar() {
           />
 
           <div>
-            <h3 className="font-semibold">Admin</h3>
+            <h3 className="font-semibold">{admin?.full_name || "Admin"}</h3>
             <p className="text-sm text-gray-500">
-              Super Admin
+              {admin?.roles?.[0]?.name || "Super Admin"}
             </p>
           </div>
         </div>

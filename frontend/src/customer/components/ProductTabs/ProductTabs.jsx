@@ -1,18 +1,78 @@
-import { useState } from "react";
-import reviews from "../../data/reviews";
+import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
+import reviewService from "../../../services/reviewService";
+import { useCustomerAuth } from "../../context/CustomerAuthContext";
 
 function ProductTabs({ product }) {
   const [activeTab, setActiveTab] = useState("description");
-
-  const [reviewList, setReviewList] = useState(
-    reviews.filter(
-      (review) => review.productId === product.id
-    )
-  );
-
-  const [name, setName] = useState("");
+  const { isAuthenticated } = useCustomerAuth();
+  const [loadingReviews, setLoadingReviews] = useState(false);
+  const [reviewList, setReviewList] = useState([]);
+  const [summary, setSummary] = useState({ average_rating: 0, total_reviews: 0 });
+  const [savingReview, setSavingReview] = useState(false);
+  const [reviewImages, setReviewImages] = useState("");
   const [comment, setComment] = useState("");
   const [rating, setRating] = useState(5);
+
+  const loadReviews = async () => {
+    try {
+      setLoadingReviews(true);
+      const response = await reviewService.getProductReviews(product.id);
+      setReviewList(Array.isArray(response?.reviews) ? response.reviews : []);
+      setSummary(response?.summary || { average_rating: 0, total_reviews: 0 });
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Failed to load reviews.");
+    } finally {
+      setLoadingReviews(false);
+    }
+  };
+
+  useEffect(() => {
+    loadReviews();
+  }, [product.id]);
+
+  const parsedImageLinks = useMemo(
+    () =>
+      reviewImages
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+    [reviewImages]
+  );
+
+  const handleSubmitReview = async () => {
+    if (!isAuthenticated) {
+      toast.error("Please login to submit review.");
+      return;
+    }
+    if (!comment.trim()) {
+      toast.error("Review comment is required.");
+      return;
+    }
+
+    try {
+      setSavingReview(true);
+      const created = await reviewService.createReview({
+        product_id: product.id,
+        rating,
+        review: comment.trim(),
+      });
+
+      if (parsedImageLinks.length > 0) {
+        await reviewService.uploadReviewImages(created.review.id, parsedImageLinks);
+      }
+
+      toast.success("Review submitted for approval.");
+      setComment("");
+      setRating(5);
+      setReviewImages("");
+      await loadReviews();
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Failed to submit review.");
+    } finally {
+      setSavingReview(false);
+    }
+  };
 
   return (
     <section className="bg-white py-20">
@@ -82,7 +142,18 @@ function ProductTabs({ product }) {
                 Customer Reviews
               </h3>
 
-              {reviewList.length === 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <span className="rounded-full bg-[#F8F6F2] px-4 py-2 text-sm font-semibold text-[#111111]">
+                  Average Rating: {Number(summary.average_rating || 0).toFixed(2)} / 5
+                </span>
+                <span className="rounded-full bg-[#F8F6F2] px-4 py-2 text-sm font-semibold text-[#111111]">
+                  Total Reviews: {summary.total_reviews || 0}
+                </span>
+              </div>
+
+              {loadingReviews ? (
+                <p className="mt-6 text-gray-500">Loading reviews...</p>
+              ) : reviewList.length === 0 ? (
 
                 <p className="mt-6 text-gray-500">
                   No reviews yet.
@@ -102,11 +173,11 @@ function ProductTabs({ product }) {
                       <div className="flex items-center justify-between">
 
                         <h4 className="font-semibold">
-                          {review.name}
+                          {review.customer_name || `User #${review.user_id}`}
                         </h4>
 
                         <span className="text-sm text-gray-500">
-                          {review.date}
+                          {new Date(review.created_at).toLocaleDateString()}
                         </span>
 
                       </div>
@@ -116,8 +187,28 @@ function ProductTabs({ product }) {
                       </div>
 
                       <p className="mt-4 leading-7 text-gray-600">
-                        {review.comment}
+                        {review.review}
                       </p>
+
+                      {Array.isArray(review.images) && review.images.length > 0 && (
+                        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                          {review.images.map((image) => (
+                            <img
+                              key={image.image_id}
+                              src={image.image_url}
+                              alt="Review"
+                              className="h-20 w-full rounded-lg object-cover"
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {review.reply?.reply && (
+                        <div className="mt-4 rounded-xl border border-gray-200 bg-[#FAF7F2] p-4">
+                          <p className="text-xs uppercase tracking-wide text-gray-500">Store Reply</p>
+                          <p className="mt-1 text-sm text-gray-700">{review.reply.reply}</p>
+                        </div>
+                      )}
 
                     </div>
 
@@ -134,16 +225,6 @@ function ProductTabs({ product }) {
                 <h3 className="text-2xl font-bold">
                   Write a Review
                 </h3>
-
-                <input
-                  type="text"
-                  placeholder="Your Name"
-                  value={name}
-                  onChange={(e) =>
-                    setName(e.target.value)
-                  }
-                  className="mt-6 w-full rounded-xl border p-4 outline-none focus:border-[#C9A227]"
-                />
 
                 <select
                   value={rating}
@@ -169,31 +250,20 @@ function ProductTabs({ product }) {
                   className="mt-4 w-full rounded-xl border p-4 outline-none focus:border-[#C9A227]"
                 />
 
+                <input
+                  type="text"
+                  placeholder="Review image URLs (comma separated, optional)"
+                  value={reviewImages}
+                  onChange={(e) => setReviewImages(e.target.value)}
+                  className="mt-4 w-full rounded-xl border p-4 outline-none focus:border-[#C9A227]"
+                />
+
                 <button
-                  onClick={() => {
-                    if (!name || !comment) return;
-
-                    const newReview = {
-                      id: Date.now(),
-                      productId: product.id,
-                      name,
-                      comment,
-                      rating,
-                      date: new Date().toLocaleDateString(),
-                    };
-
-                    setReviewList([
-                      newReview,
-                      ...reviewList,
-                    ]);
-
-                    setName("");
-                    setComment("");
-                    setRating(5);
-                  }}
-                  className="mt-6 rounded-xl bg-black px-8 py-4 font-semibold text-white transition hover:bg-[#C9A227]"
+                  onClick={handleSubmitReview}
+                  disabled={savingReview}
+                  className="mt-6 rounded-xl bg-black px-8 py-4 font-semibold text-white transition hover:bg-[#C9A227] disabled:opacity-60"
                 >
-                  Submit Review
+                  {savingReview ? "Submitting..." : "Submit Review"}
                 </button>
 
               </div>

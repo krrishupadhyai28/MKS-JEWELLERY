@@ -1,219 +1,89 @@
-import { useState } from "react";
+import useSettingsSection from "../../hooks/useSettingsSection";
+
+const defaults = {
+  emailOrders: true,
+  emailCustomers: true,
+  emailLowStock: true,
+  emailPromotions: false,
+  smsOrders: true,
+  smsCustomers: false,
+  pushOrders: true,
+  pushLowStock: true,
+};
+
+const ToggleRow = ({ label, name, checked, onChange }) => (
+  <label className="flex items-center justify-between rounded-xl border p-4">
+    <span>{label}</span>
+    <input type="checkbox" name={name} checked={checked} onChange={onChange} aria-label={label} />
+  </label>
+);
 
 function NotificationSettings() {
-  const [settings, setSettings] = useState({
-    emailOrders: true,
-    emailCustomers: true,
-    emailLowStock: true,
-    emailPromotions: false,
+  const { formData, loading, saving, isDirty, handleChange, resetChanges, save } =
+    useSettingsSection("notification", defaults);
 
-    smsOrders: true,
-    smsCustomers: false,
-
-    pushOrders: true,
-    pushLowStock: true,
-  });
-
-  const handleChange = (e) => {
-    const { name, checked } = e.target;
-
-    setSettings({
-      ...settings,
-      [name]: checked,
-    });
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
-    console.log(settings);
-
-    // Backend API
+    await save({ successMessage: "Notification settings saved successfully." });
   };
 
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-
-      {/* Header */}
-
       <div className="mb-8">
-
-        <h2 className="text-2xl font-bold text-gray-900">
-          Notification Settings
-        </h2>
-
-        <p className="mt-2 text-gray-500">
-          Manage email, SMS and push notifications for your store.
-        </p>
-
+        <h2 className="text-2xl font-bold text-gray-900">Notification Settings</h2>
+        <p className="mt-2 text-gray-500">Manage email, SMS and push notifications for your store.</p>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-10"
-      >
-
-        {/* Email Notifications */}
-
-        <div>
-
-          <h3 className="mb-5 text-lg font-semibold">
-            Email Notifications
-          </h3>
-
-          <div className="space-y-4">
-
-            <label className="flex items-center justify-between rounded-xl border p-4">
-
-              <span>New Order Emails</span>
-
-              <input
-                type="checkbox"
-                name="emailOrders"
-                checked={settings.emailOrders}
-                onChange={handleChange}
-              />
-
-            </label>
-
-            <label className="flex items-center justify-between rounded-xl border p-4">
-
-              <span>New Customer Registration</span>
-
-              <input
-                type="checkbox"
-                name="emailCustomers"
-                checked={settings.emailCustomers}
-                onChange={handleChange}
-              />
-
-            </label>
-
-            <label className="flex items-center justify-between rounded-xl border p-4">
-
-              <span>Low Stock Alerts</span>
-
-              <input
-                type="checkbox"
-                name="emailLowStock"
-                checked={settings.emailLowStock}
-                onChange={handleChange}
-              />
-
-            </label>
-
-            <label className="flex items-center justify-between rounded-xl border p-4">
-
-              <span>Marketing Promotions</span>
-
-              <input
-                type="checkbox"
-                name="emailPromotions"
-                checked={settings.emailPromotions}
-                onChange={handleChange}
-              />
-
-            </label>
-
+      {loading ? (
+        <div className="py-8 text-center text-gray-500">Loading notification settings...</div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-10">
+          <div>
+            <h3 className="mb-5 text-lg font-semibold">Email Notifications</h3>
+            <div className="space-y-4">
+              <ToggleRow label="New Order Emails" name="emailOrders" checked={formData.emailOrders} onChange={handleChange} />
+              <ToggleRow label="New Customer Registration" name="emailCustomers" checked={formData.emailCustomers} onChange={handleChange} />
+              <ToggleRow label="Low Stock Alerts" name="emailLowStock" checked={formData.emailLowStock} onChange={handleChange} />
+              <ToggleRow label="Marketing Promotions" name="emailPromotions" checked={formData.emailPromotions} onChange={handleChange} />
+            </div>
           </div>
 
-        </div>
-
-        {/* SMS Notifications */}
-
-        <div>
-
-          <h3 className="mb-5 text-lg font-semibold">
-            SMS Notifications
-          </h3>
-
-          <div className="space-y-4">
-
-            <label className="flex items-center justify-between rounded-xl border p-4">
-
-              <span>Order SMS</span>
-
-              <input
-                type="checkbox"
-                name="smsOrders"
-                checked={settings.smsOrders}
-                onChange={handleChange}
-              />
-
-            </label>
-
-            <label className="flex items-center justify-between rounded-xl border p-4">
-
-              <span>Customer Registration SMS</span>
-
-              <input
-                type="checkbox"
-                name="smsCustomers"
-                checked={settings.smsCustomers}
-                onChange={handleChange}
-              />
-
-            </label>
-
+          <div>
+            <h3 className="mb-5 text-lg font-semibold">SMS Notifications</h3>
+            <div className="space-y-4">
+              <ToggleRow label="Order SMS" name="smsOrders" checked={formData.smsOrders} onChange={handleChange} />
+              <ToggleRow label="Customer Registration SMS" name="smsCustomers" checked={formData.smsCustomers} onChange={handleChange} />
+            </div>
           </div>
 
-        </div>
-
-        {/* Push Notifications */}
-
-        <div>
-
-          <h3 className="mb-5 text-lg font-semibold">
-            Push Notifications
-          </h3>
-
-          <div className="space-y-4">
-
-            <label className="flex items-center justify-between rounded-xl border p-4">
-
-              <span>Order Updates</span>
-
-              <input
-                type="checkbox"
-                name="pushOrders"
-                checked={settings.pushOrders}
-                onChange={handleChange}
-              />
-
-            </label>
-
-            <label className="flex items-center justify-between rounded-xl border p-4">
-
-              <span>Low Stock Alerts</span>
-
-              <input
-                type="checkbox"
-                name="pushLowStock"
-                checked={settings.pushLowStock}
-                onChange={handleChange}
-              />
-
-            </label>
-
+          <div>
+            <h3 className="mb-5 text-lg font-semibold">Push Notifications</h3>
+            <div className="space-y-4">
+              <ToggleRow label="Order Updates" name="pushOrders" checked={formData.pushOrders} onChange={handleChange} />
+              <ToggleRow label="Low Stock Alerts" name="pushLowStock" checked={formData.pushLowStock} onChange={handleChange} />
+            </div>
           </div>
 
-        </div>
+          <div className="flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              onClick={resetChanges}
+              disabled={!isDirty || saving}
+              className="rounded-xl border border-gray-300 px-6 py-3 font-semibold transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Reset
+            </button>
 
-        {/* Save */}
-
-        <div className="flex justify-end">
-
-          <button
-            type="submit"
-            className="rounded-xl bg-[#C9A227] px-8 py-3 font-semibold text-white transition hover:bg-[#b08d1f]"
-          >
-            Save Notification Settings
-          </button>
-
-        </div>
-
-      </form>
-
+            <button
+              type="submit"
+              disabled={!isDirty || saving}
+              className="rounded-xl bg-[#C9A227] px-8 py-3 font-semibold text-white transition hover:bg-[#b08d1f] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {saving ? "Saving..." : "Save Notification Settings"}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

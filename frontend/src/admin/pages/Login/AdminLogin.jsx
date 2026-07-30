@@ -6,13 +6,13 @@ import {
   FaEyeSlash,
 } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom"; 
-import api from "../../../services/api"; 
 import toast from "react-hot-toast"; 
-import { useAuth } from "../../context/AuthContext"; // <-- Step 1: Integrated AuthContext Import
+import { useAuth } from "../../context/AuthContext";
+import authService from "../../../services/authService";
 
 function AdminLogin() {
   const navigate = useNavigate(); 
-  const { login } = useAuth(); // <-- Step 2: Injected login method from Context Hook
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false); 
 
@@ -36,20 +36,16 @@ function AdminLogin() {
     setLoading(true);
 
     try {
-      const response = await api.post("/api/admin/login", {
+      const { token, admin } = await authService.adminLogin({
         email: formData.email,
         password: formData.password,
       });
 
-      const { token, admin } = response.data;
-
-      // <-- Step 3 & 4: Deleted manual localStorage and hooked into global state wrapper
       login(token, admin);
 
       toast.success("Login Successful");
       navigate("/admin/dashboard");
     } catch (error) {
-      console.error("ADMIN LOGIN CLIENT ERROR:", error);
       toast.error(
         error.response?.data?.error || "Login Failed"
       );

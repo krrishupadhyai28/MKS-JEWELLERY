@@ -21,6 +21,7 @@ function ProductModal({ open, onClose, product = null, fetchProducts }) {
     color: "",
     category: "",
     image_url: "",
+    gallery_images: [""],
     is_active: true,
   });
 
@@ -53,6 +54,7 @@ function ProductModal({ open, onClose, product = null, fetchProducts }) {
         color: product.color || "",
         category: product.category || "",
         image_url: product.image_url || "",
+        gallery_images: product.gallery_images || [""],
         is_active: product.is_active ?? true,
       });
     } else {
@@ -67,6 +69,7 @@ function ProductModal({ open, onClose, product = null, fetchProducts }) {
         color: "",
         category: "",
         image_url: "",
+        gallery_images: [""],
         is_active: true,
       });
     }
@@ -78,6 +81,22 @@ function ProductModal({ open, onClose, product = null, fetchProducts }) {
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+  const handleGalleryChange = (index, value) => {
+    const images = [...formData.gallery_images];
+    images[index] = value;
+
+    setFormData((prev) => ({
+      ...prev,
+      gallery_images: images,
+    }));
+  };
+
+  const addGalleryField = () => {
+    setFormData((prev) => ({
+      ...prev,
+      gallery_images: [...prev.gallery_images, ""],
     }));
   };
 

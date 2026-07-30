@@ -22,6 +22,14 @@ import Inventory from "../pages/Inventory/Inventory";
 import Categories from "../pages/Categories/Categories";
 import Coupons from "../pages/Coupons/Coupons";
 import Reports from "../pages/Reports/Reports";
+import Returns from "../pages/Returns/Returns";
+import Reviews from "../pages/Reviews/Reviews";
+import Banners from "../pages/Banners/Banners";
+import NotificationCenter from "../pages/Notifications/NotificationCenter";
+import MediaLibrary from "../pages/MediaLibrary/MediaLibrary";
+import RolesPermissions from "../pages/RolesPermissions/RolesPermissions";
+import CMSPages from "../pages/CMS/CMSPages";
+import CMSEditor from "../pages/CMS/CMSEditor";
 
 // Settings Pages
 import Settings from "../pages/Settings/Settings";
@@ -31,8 +39,8 @@ import ChangePassword from "../pages/Settings/ChangePassword";
 function AdminRoutes() {
   return (
     <Routes>
-      {/* Redirect */}
-      <Route path="/" element={<Navigate to="login" replace />} />
+      {/* Root Redirect */}
+      <Route path="/" element={<Navigate to="/admin/login" replace />} />
 
       {/* Authentication */}
       <Route path="login" element={<AdminLogin />} />
@@ -52,6 +60,14 @@ function AdminRoutes() {
           <Route path="categories" element={<Categories />} />
           <Route path="coupons" element={<Coupons />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="returns" element={<Returns />} />
+          <Route path="reviews" element={<Reviews />} />
+          <Route path="banners" element={<Banners />} />
+          <Route path="notifications" element={<NotificationCenter />} />
+          <Route path="media-library" element={<MediaLibrary />} />
+          <Route path="roles-permissions" element={<RolesPermissions />} />
+          <Route path="cms" element={<CMSPages />} />
+          <Route path="cms/:id" element={<CMSEditor />} />
 
           {/* Settings */}
           <Route path="settings" element={<Settings />} />
@@ -63,8 +79,8 @@ function AdminRoutes() {
         </Route>
       </Route>
 
-      {/* 404 */}
-      <Route path="*" element={<Navigate to="login" replace />} />
+      {/* 404 / Catch-all Route */}
+      <Route path="*" element={<Navigate to="/admin/login" replace />} />
     </Routes>
   );
 }

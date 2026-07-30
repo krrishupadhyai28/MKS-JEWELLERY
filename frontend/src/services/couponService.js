@@ -1,102 +1,61 @@
 import axiosInstance from "./axiosInstance";
 
 const couponService = {
-  // ==========================
-  // Get All Coupons
-  // ==========================
-  getAllCoupons: async (params = {}) => {
-    const response = await axiosInstance.get("/coupons", {
-      params,
+  getAllCoupons: async () => {
+    const response = await axiosInstance.get("/api/admin/coupons");
+    return response.data;
+  },
+
+  getCouponById: async (id) => {
+    const response = await axiosInstance.get(`/api/admin/coupons/${id}`);
+    return response.data;
+  },
+
+  createCoupon: async (couponData) => {
+    const response = await axiosInstance.post("/api/admin/coupons", couponData);
+    return response.data;
+  },
+
+  updateCoupon: async (id, couponData) => {
+    const response = await axiosInstance.put(`/api/admin/coupons/${id}`, couponData);
+    return response.data;
+  },
+
+  deleteCoupon: async (id) => {
+    const response = await axiosInstance.delete(`/api/admin/coupons/${id}`);
+    return response.data;
+  },
+
+  toggleCouponStatus: async (id) => {
+    const response = await axiosInstance.patch(`/api/admin/coupons/${id}/status`);
+    return response.data;
+  },
+
+  getCouponStats: async () => {
+    const response = await axiosInstance.get("/api/admin/coupons/stats");
+    return response.data;
+  },
+
+  validateCoupon: async (code, cartTotal = 0) => {
+    const response = await axiosInstance.post("/api/coupons/validate", {
+      code,
+      cart_total: cartTotal,
     });
 
     return response.data;
   },
 
-  // ==========================
-  // Get Coupon By ID
-  // ==========================
-  getCouponById: async (id) => {
-    const response = await axiosInstance.get(
-      `/coupons/${id}`
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Create Coupon
-  // ==========================
-  createCoupon: async (couponData) => {
-    const response = await axiosInstance.post(
-      "/coupons",
-      couponData
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Update Coupon
-  // ==========================
-  updateCoupon: async (id, couponData) => {
-    const response = await axiosInstance.put(
-      `/coupons/${id}`,
-      couponData
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Delete Coupon
-  // ==========================
-  deleteCoupon: async (id) => {
-    const response = await axiosInstance.delete(
-      `/coupons/${id}`
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Validate Coupon
-  // ==========================
-  validateCoupon: async (code) => {
-    const response = await axiosInstance.post(
-      "/coupons/validate",
-      {
-        code,
-      }
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Search Coupons
-  // ==========================
   searchCoupons: async (keyword) => {
     const response = await axiosInstance.get(
-      "/coupons/search",
-      {
-        params: {
-          keyword,
-        },
-      }
+      `/api/admin/coupons/search/${encodeURIComponent(keyword)}`
     );
 
     return response.data;
   },
 
-  // ==========================
-  // Filter Coupons
-  // ==========================
-  filterCoupons: async (filters) => {
+  filterCouponsByStatus: async (status) => {
     const response = await axiosInstance.get(
-      "/coupons/filter",
-      {
-        params: filters,
-      }
+      `/api/admin/coupons/filter/status/${encodeURIComponent(status)}`
     );
 
     return response.data;

@@ -1,78 +1,156 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom"; // <-- Step 1
-import { useCustomerAuth } from "./CustomerAuthContext"; // <-- Step 1
-import toast from "react-hot-toast"; // <-- Step 1
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
+
+import { useCustomerAuth } from "./CustomerAuthContext";
+import api from "../../services/api";
 
 const WishlistContext = createContext();
 
+const normalizeWishlistItems = (items = []) =>
+  items.map((item) => ({
+    ...item,
+    id: item.product_id,
+    product_id: item.product_id,
+    name: item.product_name || item.title || "Product",
+    title: item.product_name || item.title || "Product",
+    image: item.primary_image || item.image_url || "",
+    image_url: item.primary_image || item.image_url || "",
+    category: item.category_name || item.category || "",
+    category_name: item.category_name || item.category || "",
+    price: Number(item.price || 0),
+    discounted_price: item.discounted_price ? Number(item.discounted_price) : null,
+    discount_price: item.discount_price ? Number(item.discount_price) : null,
+    discount_percent: Number(item.discount_percent || 0),
+    quantity: Number(item.quantity ?? item.stock ?? 0),
+    stock: Number(item.stock ?? item.quantity ?? 0),
+  }));
+
 export function WishlistProvider({ children }) {
-  const [wishlist, setWishlist] = useState(() => {
-    const saved = localStorage.getItem("wishlist");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [wishlist, setWishlist] = useState([]);
+  const [wishlistLoading, setWishlistLoading] = useState(false);
+  const [wishlistActionLoading, setWishlistActionLoading] = useState(false);
 
-  const navigate = useNavigate(); // <-- Step 2
-  const { isAuthenticated } = useCustomerAuth(); // <-- Step 2
+  const navigate = useNavigate();
+  const { isAuthenticated } = useCustomerAuth();
+  const refreshPromiseRef = useRef(null);
 
-  // Toggle Wishlist — Best for Heart/Icon buttons with Auth Check
-  const toggleWishlist = (product) => {
+  const refreshWishlist = async (options = {}) => {
     if (!isAuthenticated) {
-      toast.error("Please login to use Wishlist.");
-      navigate("/login");
+      setWishlist([]);
+      return [];
+    }
+
+    if (refreshPromiseRef.current) {
+      return refreshPromiseRef.current;
+    }
+
+    const request = (async () => {
+      try {
+        if (!options.skipLoadingState) {
+          setWishlistLoading(true);
+        }
+
+        const response = await api.get("/api/wishlist");
+        const normalizedItems = normalizeWishlistItems(response.data);
+        setWishlist(normalizedItems);
+        return normalizedItems;
+      } catch (error) {
+        if (!options.silent) {
+          toast.error(error.response?.data?.error || "Failed to load wishlist.");
+        }
+        return [];
+      } finally {
+        if (!options.skipLoadingState) {
+          setWishlistLoading(false);
+        }
+        refreshPromiseRef.current = null;
+      }
+    })();
+
+    refreshPromiseRef.current = request;
+    return request;
+  };
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setWishlist([]);
+      setWishlistLoading(false);
       return;
     }
 
-    const exists = wishlist.find((item) => item.id === product.id);
+    refreshWishlist({
+      silent: true,
+    });
+  }, [isAuthenticated]);
+
+  const addToWishlist = async (product) => {
+    if (!isAuthenticated) {
+      toast.error("Please login to use Wishlist.");
+      navigate("/login");
+      return false;
+    }
+
+    try {
+      setWishlistActionLoading(true);
+
+      const response = await api.post("/api/wishlist", {
+        product_id: product.product_id || product.id,
+      });
+
+      setWishlist(normalizeWishlistItems(response.data.items || []));
+      toast.success(response.data.message || "Added to wishlist");
+      return true;
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Failed to update wishlist.");
+      return false;
+    } finally {
+      setWishlistActionLoading(false);
+    }
+  };
+
+  const removeFromWishlist = async (productId) => {
+    try {
+      setWishlistActionLoading(true);
+
+      const response = await api.delete(`/api/wishlist/${productId}`);
+      setWishlist(normalizeWishlistItems(response.data.items || []));
+      toast.success(response.data.message || "Removed from wishlist");
+      return true;
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Failed to remove wishlist item.");
+      return false;
+    } finally {
+      setWishlistActionLoading(false);
+    }
+  };
+
+  const toggleWishlist = async (product) => {
+    const productId = product.product_id || product.id;
+    const exists = wishlist.some((item) => String(item.product_id) === String(productId));
 
     if (exists) {
-      setWishlist(wishlist.filter((item) => item.id !== product.id));
-      toast.success("Removed from wishlist");
-    } else {
-      setWishlist([...wishlist, product]);
-      toast.success("Added to wishlist");
-    }
-  };
-
-  // Add To Wishlist — Direct method (Auth Check Included)
-  const addToWishlist = (product) => {
-    if (!isAuthenticated) {
-      toast.error("Please login to use Wishlist.");
-      navigate("/login");
-      return;
+      return removeFromWishlist(productId);
     }
 
-    const exists = wishlist.find((item) => item.id === product.id);
-
-    if (!exists) {
-      setWishlist([...wishlist, product]);
-      toast.success("Added to wishlist");
-    }
+    return addToWishlist(product);
   };
 
-  // Remove From Wishlist — Direct delete (Useful for Wishlist Page items)
-  const removeFromWishlist = (id) => {
-    setWishlist(wishlist.filter((item) => item.id !== id));
-    toast.success("Removed from wishlist");
-  };
-
-  // Clear entire wishlist helper
   const clearWishlist = () => {
     setWishlist([]);
   };
 
-  // Save To Local Storage
-  useEffect(() => {
-    localStorage.setItem("wishlist", JSON.stringify(wishlist));
-  }, [wishlist]);
-
   return (
     <WishlistContext.Provider
       value={{
-        wishlist, // State name unchanged to support your existing pages
-        toggleWishlist, // New flexible toggle function
-        addToWishlist, // Preserved
-        removeFromWishlist, // Preserved
-        clearWishlist, // Clean up helper
+        wishlist,
+        wishlistLoading,
+        wishlistActionLoading,
+        refreshWishlist,
+        toggleWishlist,
+        addToWishlist,
+        removeFromWishlist,
+        clearWishlist,
       }}
     >
       {children}

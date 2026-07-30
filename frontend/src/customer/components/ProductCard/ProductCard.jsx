@@ -46,12 +46,8 @@ function ProductCard({ product }) {
 
     try {
       await addToCart(product);
-      toast.success("Added to Cart 🛒");
-    } catch (error) {
-      toast.error("Failed to add to cart");
     } finally {
-      await addToCart(product);
-      setAddingToCart(false); // Debounce delay
+      setAddingToCart(false);
     }
   };
 
@@ -84,12 +80,11 @@ function ProductCard({ product }) {
 
           {/* Wishlist Button (Mobile Friendly & Accessible) */}
           <button
-            onClick={() => {
+            onClick={async () => {
               if (isWishlisted) {
                 toast("Already in Wishlist ❤️");
               } else {
-                addToWishlist(product);
-                toast.success("Added to Wishlist ❤️");
+                await addToWishlist(product);
               }
             }}
             aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}

@@ -1,8 +1,6 @@
 import { FiX, FiShoppingBag } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { useCart } from "../../context/CartContext";
-import toast from "react-hot-toast";
-
 function QuickViewModal({ open, onClose, product }) {
   const { addToCart } = useCart();
 
@@ -76,10 +74,12 @@ function QuickViewModal({ open, onClose, product }) {
               </Link>
 
               <button
-                onClick={() => {
-                  addToCart(product);
-                  toast.success("Added to Cart 🛒");
-                  onClose();
+                onClick={async () => {
+                  const success = await addToCart(product);
+
+                  if (success) {
+                    onClose();
+                  }
                 }}
                 className="flex items-center justify-center gap-2 rounded-xl bg-black px-6 py-3 text-white transition hover:bg-[#C9A227]"
               >

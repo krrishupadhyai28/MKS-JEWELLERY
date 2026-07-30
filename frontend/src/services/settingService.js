@@ -1,121 +1,44 @@
-import axiosInstance from "./axiosInstance";
+import adminApi from "./adminApi";
+import api from "./api";
 
 const settingService = {
-  // ==========================
-  // Store Settings
-  // ==========================
-  getStoreSettings: async () => {
-    const response = await axiosInstance.get("/settings/store");
-
+  getAllAdminSettings: async () => {
+    const response = await adminApi.get("/api/admin/settings");
     return response.data;
   },
 
-  updateStoreSettings: async (data) => {
-    const response = await axiosInstance.put(
-      "/settings/store",
-      data
-    );
-
+  getAdminSettingSection: async (section) => {
+    const response = await adminApi.get(`/api/admin/settings/${section}`);
     return response.data;
   },
 
-  // ==========================
-  // Profile
-  // ==========================
-  getProfile: async () => {
-    const response = await axiosInstance.get(
-      "/settings/profile"
-    );
-
+  updateAdminSettingSection: async (section, data) => {
+    const response = await adminApi.put(`/api/admin/settings/${section}`, data);
     return response.data;
   },
 
-  updateProfile: async (data) => {
-    const response = await axiosInstance.put(
-      "/settings/profile",
-      data
-    );
-
+  getAdminProfile: async () => {
+    const response = await adminApi.get("/api/admin/profile");
     return response.data;
   },
 
-  // ==========================
-  // Payment Settings
-  // ==========================
-  getPaymentSettings: async () => {
-    const response = await axiosInstance.get(
-      "/settings/payment"
-    );
-
+  updateAdminProfile: async (data) => {
+    const response = await adminApi.put("/api/admin/profile", data);
     return response.data;
   },
 
-  updatePaymentSettings: async (data) => {
-    const response = await axiosInstance.put(
-      "/settings/payment",
-      data
-    );
-
+  changePassword: async (data) => {
+    const response = await api.put("/api/auth/change-password", data);
     return response.data;
   },
 
-  // ==========================
-  // Shipping Settings
-  // ==========================
-  getShippingSettings: async () => {
-    const response = await axiosInstance.get(
-      "/settings/shipping"
-    );
-
+  getCustomerAccountSettings: async () => {
+    const response = await api.get("/api/auth/account-settings");
     return response.data;
   },
 
-  updateShippingSettings: async (data) => {
-    const response = await axiosInstance.put(
-      "/settings/shipping",
-      data
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Notification Settings
-  // ==========================
-  getNotificationSettings: async () => {
-    const response = await axiosInstance.get(
-      "/settings/notification"
-    );
-
-    return response.data;
-  },
-
-  updateNotificationSettings: async (data) => {
-    const response = await axiosInstance.put(
-      "/settings/notification",
-      data
-    );
-
-    return response.data;
-  },
-
-  // ==========================
-  // Security Settings
-  // ==========================
-  getSecuritySettings: async () => {
-    const response = await axiosInstance.get(
-      "/settings/security"
-    );
-
-    return response.data;
-  },
-
-  updateSecuritySettings: async (data) => {
-    const response = await axiosInstance.put(
-      "/settings/security",
-      data
-    );
-
+  updateCustomerAccountSettings: async (data) => {
+    const response = await api.put("/api/auth/account-settings", data);
     return response.data;
   },
 };

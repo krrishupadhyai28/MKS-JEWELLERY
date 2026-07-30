@@ -19,7 +19,7 @@ function LowStock({
           <p className="text-sm text-gray-500">
             Products that need restocking
           </p>
-        </div>
+        </div>   
 
         <div className="flex items-center gap-3">
           <FaTriangleExclamation

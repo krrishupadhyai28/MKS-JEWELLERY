@@ -8,6 +8,8 @@ function SavedAddress() {
   const [addresses, setAddresses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingAddressId, setDeletingAddressId] = useState(null);
+  const [defaultingAddressId, setDefaultingAddressId] = useState(null);
   const [editingAddressId, setEditingAddressId] = useState(null);
   const [formData, setFormData] = useState({
     full_name: "",
@@ -51,7 +53,6 @@ function SavedAddress() {
 
   // handleAddAddress() function to submit form data
   const handleAddAddress = async () => {
-    console.log("Before Submit:", formData);
     try {
       if (
         !formData.full_name ||
@@ -63,7 +64,14 @@ function SavedAddress() {
       ) {
         return toast.error("Please fill all required fields.");
       }
+      if (!/^[6-9]\d{9}$/.test(formData.phone)) {
+        return toast.error("Enter a valid 10-digit phone number.");
+      }
+      if (!/^\d{6}$/.test(formData.pincode)) {
+        return toast.error("Enter a valid 6-digit pincode.");
+      }
 
+      setSaving(true);
       await api.post("/api/addresses", formData);
       toast.success("Address added successfully!");
 
@@ -73,8 +81,9 @@ function SavedAddress() {
       // Cleaned: Form reset via helper
       resetForm();
     } catch (error) {
-      console.error(error);
       toast.error(error.response?.data?.error || "Failed to add address.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -87,30 +96,34 @@ function SavedAddress() {
 
       if (!confirmDelete) return;
 
+      setDeletingAddressId(addressId);
       await api.delete(`/api/addresses/${addressId}`);
       toast.success("Address deleted successfully!");
 
       // Wait for Address List to refresh completely
       await fetchAddresses();
     } catch (error) {
-      console.error(error);
       toast.error(error.response?.data?.error || "Failed to delete address.");
+    } finally {
+      setDeletingAddressId(null);
     }
   };
 
   // handleSetDefault() function to set an address as default
   const handleSetDefault = async (addressId) => {
     try {
+      setDefaultingAddressId(addressId);
       await api.patch(`/api/addresses/${addressId}/default`);
       toast.success("Default address updated successfully!");
 
       // Wait for Address List to refresh completely
       await fetchAddresses();
     } catch (error) {
-      console.error(error);
       toast.error(
         error.response?.data?.error || "Failed to update default address."
       );
+    } finally {
+      setDefaultingAddressId(null);
     }
   };
 
@@ -148,6 +161,12 @@ function SavedAddress() {
       ) {
         return toast.error("Please fill all required fields.");
       }
+      if (!/^[6-9]\d{9}$/.test(formData.phone)) {
+        return toast.error("Enter a valid 10-digit phone number.");
+      }
+      if (!/^\d{6}$/.test(formData.pincode)) {
+        return toast.error("Enter a valid 6-digit pincode.");
+      }
 
       setSaving(true);
 
@@ -160,7 +179,6 @@ function SavedAddress() {
       // Cleaned: State reset via helper
       resetForm();
     } catch (error) {
-      console.error(error);
       toast.error(error.response?.data?.error || "Failed to update address.");
     } finally {
       setSaving(false);
@@ -169,6 +187,7 @@ function SavedAddress() {
 
   // Hook to load data on mount
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchAddresses();
   }, [fetchAddresses]);
 
@@ -245,17 +264,19 @@ function SavedAddress() {
                         
                         <button
                           onClick={() => handleDeleteAddress(address.address_id)}
+                          disabled={deletingAddressId === address.address_id}
                           className="rounded-xl border border-red-500 px-6 py-3 text-red-500 transition hover:bg-red-500 hover:text-white"
                         >
-                          Delete
+                          {deletingAddressId === address.address_id ? "Deleting..." : "Delete"}
                         </button>
 
                         {!address.is_default && (
                           <button
                             onClick={() => handleSetDefault(address.address_id)}
+                            disabled={defaultingAddressId === address.address_id}
                             className="rounded-xl bg-black px-6 py-3 text-white transition hover:bg-[#C9A227]"
                           >
-                            Set Default
+                            {defaultingAddressId === address.address_id ? "Updating..." : "Set Default"}
                           </button>
                         )}
                       </div>

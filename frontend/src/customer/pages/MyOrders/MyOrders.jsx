@@ -90,12 +90,20 @@ function MyOrders() {
                         ₹{order.total_amount}
                       </p>
 
-                      <Link
-                        to={`/orders/${order.order_id}`}
-                        className="mt-3 inline-block rounded-xl border border-[#C9A227] px-6 py-2 transition hover:bg-[#C9A227] hover:text-white"
-                      >
-                        View Details
-                      </Link>
+                      <div className="mt-3 flex flex-wrap justify-end gap-2">
+                        <Link
+                          to={`/orders/${order.order_id}`}
+                          className="inline-block rounded-xl border border-[#C9A227] px-6 py-2 transition hover:bg-[#C9A227] hover:text-white"
+                        >
+                          View Details
+                        </Link>
+                        <Link
+                          to="/returns"
+                          className="inline-block rounded-xl border border-black px-6 py-2 transition hover:bg-black hover:text-white"
+                        >
+                          Request Return
+                        </Link>
+                      </div>
                     </div>
 
                   </div>

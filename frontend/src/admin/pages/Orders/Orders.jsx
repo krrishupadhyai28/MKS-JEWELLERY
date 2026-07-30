@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-
 import { FaSearch } from "react-icons/fa";
 import toast from "react-hot-toast";
 import adminApi from "../../../services/adminApi";
@@ -9,6 +8,35 @@ import Pagination from "../../components/Pagination/Pagination";
 import OrderDetailsModal from "../../components/OrderDetailsModal/OrderDetailsModal";
 import UpdateStatusModal from "../../components/UpdateStatusModal/UpdateStatusModal";
 import InvoiceModal from "../../components/InvoiceModal/InvoiceModal";
+
+// Helper function to calculate dashboard metrics
+const getOrderStats = (orders) => {
+  const stats = {
+    total: orders.length,
+    pending: 0,
+    processing: 0,
+    shipped: 0,
+    delivered: 0,
+    cancelled: 0,
+    revenue: 0,
+  };
+
+  orders.forEach((order) => {
+    const status = order.status?.toLowerCase();
+
+    if (status === "pending") stats.pending++;
+    if (status === "confirmed") stats.processing++;
+    if (status === "shipped") stats.shipped++;
+    if (status === "delivered") stats.delivered++;
+    if (status === "cancelled") stats.cancelled++;
+
+    stats.revenue += Number(
+      order.final_amount ?? order.total_amount ?? 0
+    );
+  });
+
+  return stats;
+};
 
 function Orders() {
   // Modals and Selection States
@@ -41,28 +69,25 @@ function Orders() {
     }
   };
 
-  // 1. FIXED: Fetch Specific Order Details (Destructuring Backend Payload)
+  // Fetch Specific Order Details (Destructuring Backend Payload)
   const fetchOrderDetails = async (id, targetModal = "details") => {
     try {
       const response = await adminApi.get(`/api/admin/orders/${id}`);
-      
-      // Destructuring order and items correctly as per backend response
+
       const fullyDetailedOrder = {
-        ...response.data,
+        ...response.data.order,
         items: response.data.items || [],
       };
-      console.log(fullyDetailedOrder);
-      setSelectedOrder(fullyDetailedOrder);
-      
-      // Open modal
-    if (targetModal === "invoice") {    
-      setInvoiceOpen(true);
-    } else if (targetModal === "status") {
-      setStatusOpen(true);
-    } else {
-      setDetailsOpen(true);
-    }
 
+      setSelectedOrder(fullyDetailedOrder);
+
+      if (targetModal === "invoice") {
+        setInvoiceOpen(true);
+      } else if (targetModal === "status") {
+        setStatusOpen(true);
+      } else {
+        setDetailsOpen(true);
+      }
     } catch (error) {
       console.error(error);
       toast.error(
@@ -83,12 +108,15 @@ function Orders() {
       order.customer_name?.toLowerCase().includes(keyword) ||
       order.customer_email?.toLowerCase().includes(keyword) ||
       String(order.order_id || order.id).includes(keyword);
-      
+
     const matchStatus =
       statusFilter === "" || order.status === statusFilter;
 
     return matchSearch && matchStatus;
   });
+
+  // Calculate stats based on filtered orders (dynamically updates when searching/filtering)
+  const stats = getOrderStats(filteredOrders);
 
   // Pagination Logic
   const totalOrders = filteredOrders.length;
@@ -113,11 +141,57 @@ function Orders() {
         </div>
       </div>
 
+      {/* Dashboard Summary Cards */}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <div className="rounded-2xl bg-white border border-gray-200 p-5 shadow-sm">
+          <p className="text-sm font-medium text-gray-500">Total Orders</p>
+          <h2 className="mt-2 text-3xl font-bold text-gray-900">{stats.total}</h2>
+        </div>
+
+        <div className="rounded-2xl bg-yellow-50 border border-yellow-200 p-5 shadow-sm">
+          <p className="text-sm font-medium text-yellow-700">Pending</p>
+          <h2 className="mt-2 text-3xl font-bold text-yellow-700">
+            {stats.pending}
+          </h2>
+        </div>
+
+        <div className="rounded-2xl bg-blue-50 border border-blue-200 p-5 shadow-sm">
+          <p className="text-sm font-medium text-blue-700">Processing</p>
+          <h2 className="mt-2 text-3xl font-bold text-blue-700">
+            {stats.processing}
+          </h2>
+        </div>
+
+        <div className="rounded-2xl bg-purple-50 border border-purple-200 p-5 shadow-sm">
+          <p className="text-sm font-medium text-purple-700">Shipped</p>
+          <h2 className="mt-2 text-3xl font-bold text-purple-700">
+            {stats.shipped}
+          </h2>
+        </div>
+
+        <div className="rounded-2xl bg-green-50 border border-green-200 p-5 shadow-sm">
+          <p className="text-sm font-medium text-green-700">Delivered</p>
+          <h2 className="mt-2 text-3xl font-bold text-green-700">
+            {stats.delivered}
+          </h2>
+        </div>
+
+        <div className="rounded-2xl bg-red-50 border border-red-200 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <p className="text-sm font-medium text-red-700">Cancelled</p>
+            <h2 className="mt-2 text-3xl font-bold text-red-700">
+              {stats.cancelled}
+            </h2>
+          </div>
+          <p className="mt-3 text-xs font-semibold text-red-600 border-t border-red-200 pt-2">
+            Revenue: ₹{stats.revenue.toLocaleString("en-IN")}
+          </p>
+        </div>
+      </div>
+
       {/* Search & Filter */}
       <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-     
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
-          
           {/* Search Input */}
           <div className="relative lg:col-span-2">
             <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -157,7 +231,7 @@ function Orders() {
               setStatusFilter("");
               setCurrentPage(1);
             }}
-            className="rounded-xl border border-gray-300 px-5 py-3 hover:bg-gray-50 text-gray-600 font-medium"
+            className="rounded-xl border border-gray-300 px-5 py-3 hover:bg-gray-50 text-gray-600 font-medium transition-colors"
           >
             Clear
           </button>
@@ -174,7 +248,6 @@ function Orders() {
         onStatus={(order) => {
           fetchOrderDetails(order.order_id || order.id, "status");
         }}
-        // Passed action for Invoice Trigger
         onInvoice={(order) => {
           fetchOrderDetails(order.order_id || order.id, "invoice");
         }}
@@ -210,10 +283,9 @@ function Orders() {
         onSave={async (updatedOrder) => {
           try {
             const orderId = updatedOrder.order_id || updatedOrder.id;
-            
-            // 2. FIXED: Correct status update endpoint matching backend
+
             await adminApi.put(
-              `/api/admin/orders/${orderId}`,
+              `/api/admin/orders/${orderId}/status`,
               {
                 status: updatedOrder.status,
               }

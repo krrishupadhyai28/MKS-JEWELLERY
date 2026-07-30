@@ -9,18 +9,15 @@ import ScrollToTopButton from "./customer/components/ScrollToTopButton/ScrollToT
 function App() {
   return (
     <>
-      {/* Automatically scroll to top on route change */}
       <ScrollToTop />
-
-      {/* Floating scroll-to-top button */}
       <ScrollToTopButton />
 
       <Routes>
-        {/* Customer Facing Routes */}
-        <Route path="/*" element={<CustomerRoutes />} />
-        
-        {/* Admin Panel Routes */}
+        {/* Admin FIRST */}
         <Route path="/admin/*" element={<AdminRoutes />} />
+
+        {/* Customer */}
+        <Route path="/*" element={<CustomerRoutes />} />
       </Routes>
     </>
   );

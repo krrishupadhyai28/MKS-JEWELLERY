@@ -14,6 +14,14 @@ import About from "../pages/About/About";
 import Contact from "../pages/Contact/Contact";
 import OrderSuccess from "../pages/OrderSuccess/OrderSuccess";
 import NotFound from "../pages/NotFound/NotFound";
+// import Returns from "../pages/Returns/Returns"; (duplicate removed)
+import Notifications from "../pages/Notifications/Notifications";
+import PrivacyPolicy from "../pages/CMS/PrivacyPolicy";
+import RefundPolicy from "../pages/CMS/RefundPolicy";
+import ShippingPolicy from "../pages/CMS/ShippingPolicy";
+import TermsConditions from "../pages/CMS/TermsConditions";
+import Returns from "../pages/Returns/Returns";
+import FAQ from "../pages/CMS/FAQ";
 
 // Protected Pages
 import Cart from "../pages/Cart/Cart";
@@ -37,6 +45,11 @@ function CustomerRoutes() {
       <Route path="/collections" element={<Collections />} />
       <Route path="/about" element={<About />} />
       <Route path="/contact" element={<Contact />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+      <Route path="/refund-policy" element={<RefundPolicy />} />
+      <Route path="/shipping-policy" element={<ShippingPolicy />} />
+      <Route path="/terms-and-conditions" element={<TermsConditions />} />
+      <Route path="/faq" element={<FAQ />} />
       <Route path="/order-success" element={<OrderSuccess />} />
 
       {/* Protected Routes */}
@@ -49,6 +62,8 @@ function CustomerRoutes() {
         {/* Order Routes */}
         <Route path="/orders" element={<MyOrders />} />
         <Route path="/orders/:id" element={<OrderDetails />} /> {/* 👈 Step 2: Dynamic Route added */}
+        <Route path="/returns" element={<Returns />} />
+        <Route path="/notifications" element={<Notifications />} />
         
         <Route path="/saved-address" element={<SavedAddress />} />
       </Route>

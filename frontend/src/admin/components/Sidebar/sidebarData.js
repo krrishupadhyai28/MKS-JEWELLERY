@@ -8,6 +8,13 @@ import {
   FaTicketAlt,
   FaChartBar,
   FaCog,
+  FaUndo,
+  FaStar,
+  FaImages,
+  FaBell,
+  FaPhotoVideo,
+  FaUserShield,
+  FaFileAlt,
 } from "react-icons/fa";
 
 const sidebarData = [
@@ -45,6 +52,41 @@ const sidebarData = [
     title: "Coupons",
     icon: FaTicketAlt,
     path: "/admin/coupons",
+  },
+  {
+    title: "Returns",
+    icon: FaUndo,
+    path: "/admin/returns",
+  },
+  {
+    title: "Reviews",
+    icon: FaStar,
+    path: "/admin/reviews",
+  },
+  {
+    title: "Banners",
+    icon: FaImages,
+    path: "/admin/banners",
+  },
+  {
+    title: "Notifications",
+    icon: FaBell,
+    path: "/admin/notifications",
+  },
+  {
+    title: "Media Library",
+    icon: FaPhotoVideo,
+    path: "/admin/media-library",
+  },
+  {
+    title: "Roles & Permissions",
+    icon: FaUserShield,
+    path: "/admin/roles-permissions",
+  },
+  {
+    title: "CMS",
+    icon: FaFileAlt,
+    path: "/admin/cms",
   },
   {
     title: "Reports",

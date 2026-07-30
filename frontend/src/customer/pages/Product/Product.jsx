@@ -59,7 +59,9 @@ function Product() {
 
   // Wishlist check backup with _id and id safely
   const isWishlisted = wishlist.some(
-    (item) => String(item.id || item._id) === String(product?.id || product?._id)
+    (item) =>
+      String(item.product_id || item.id || item._id) ===
+      String(product?.product_id || product?.id || product?._id)
   );
   
   const copyLink = async () => {
@@ -219,15 +221,18 @@ function Product() {
               {/* Action Buttons */}
               <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
                 <button
-                  onClick={() => {
-                    if(product.quantity <= 0) return toast.error("Product is out of stock");
-                    addToCart({
+                  onClick={async () => {
+                    if (product.quantity <= 0) {
+                      toast.error("Product is out of stock");
+                      return;
+                    }
+
+                    await addToCart({
                       ...product,
                       id: product.id || product._id,
                       quantity,
-                      price
+                      price,
                     });
-                    toast.success("Added to Cart 🛒");
                   }}
                   disabled={product.quantity <= 0}
                   className="flex items-center justify-center gap-2 rounded-xl bg-black px-8 py-4 text-white transition hover:bg-[#C9A227] disabled:bg-gray-400"
@@ -243,13 +248,13 @@ function Product() {
                 </button>
 
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (isWishlisted) {
-                      if(removeFromWishlist) removeFromWishlist(product.id || product._id);
-                      toast("Removed from Wishlist 💔");
+                      if (removeFromWishlist) {
+                        await removeFromWishlist(product.product_id || product.id || product._id);
+                      }
                     } else {
-                      addToWishlist(product);
-                      toast.success("Added to Wishlist ❤️");
+                      await addToWishlist(product);
                     }
                   }}
                   className={`rounded-xl border p-4 transition ${
